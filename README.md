@@ -1,6 +1,6 @@
 # Destiny 2 武器資料驗證
 
-目前只進行官方資料驗證，尚未整合 Discord。使用 Postman CLI 1.90.0 與 Python 3.14（標準函式庫，無 pip 依賴）。
+提供 Discord 的 `/催化` 圖片查詢與 `/鍛造` 分頁查詢，也保留官方資料驗證工具。使用 Python 3.14；bot 依賴請見 requirements.txt。
 
 ## 重跑測試
 
@@ -44,3 +44,89 @@ python -X utf8 scripts/check_sqlite.py
 
 詳細實測結果與資料限制見 docs/manifest-validation.md。
 
+
+## 玩家鍛造與催化劑資料測試
+
+已新增獨立 Collection：postman/player-query.postman_collection.json。執行入口會從 .env 載入金鑰、建立暫存 Environment，並只查詢指定帳號目前允許讀取的資料，不傳送 OAuth token。
+
+~~~powershell
+python -B -X utf8 scripts/query_player.py '玩家名稱#1234' --platform 3
+python -B -X utf8 scripts/summarize_player.py
+~~~
+
+platform 3 代表 Steam。流程先確認 Manifest 與本機 SQLite 同版本，再搜尋正確平台／Cross Save 存檔，最後讀取 Profiles、Characters、Records、Craftables。
+
+結果保存在已被 Git 忽略的 reports/player-query/：
+
+- public-profile.json：相關官方回應資料（只保留樣式／催化劑紀錄與塑形資料）。
+- unlock-summary.json：帶判定依據的整理結果。
+- 查詢結果.md：可閱讀的武器樣式解鎖清單與催化劑目標紀錄。
+- postman-run.log：執行紀錄。
+
+樣式解鎖以本次繁中定義的「尚未解鎖樣式。」條件及官方 failedRequirementIndexes 判斷，保留各角色的證據。看不到或無法判定的資料不當作未解鎖。
+催化劑目前保留官方紀錄／目標；尚未把所有紀錄轉為「已取得／未取得」。不能以紀錄未完成或隱藏旗標直接推斷取得狀態。
+
+每次執行會覆寫此資料夾的成功結果；請先確認程式退出碼及報告 queriedAt。不要將玩家查詢報告或金鑰上傳到共用 Collection。
+
+## Discord 測試機器人
+
+使用 Python 與 discord.py，在指定測試伺服器提供 `/ping`。
+
+1. 安裝依賴：`python -m pip install -r requirements.txt`。
+2. 在根目錄現有 `.env` 加入 `DISCORD_BOT_TOKEN=你的機器人Token` 和 `DISCORD_GUILD_ID=測試伺服器ID`，保留既有 Bungie 設定。支援單純 KEY=value 與整行註解；環境變數優先。
+3. 執行：`python -X utf8 scripts/discord_bot.py`。
+4. 看見登入與同步成功紀錄後，在測試伺服器輸入 `/ping`，應收到只有自己看得到的 Pong 回覆。
+5. 按 Ctrl+C 停止；本機程式停止時 bot 也會離線。
+
+伺服器 ID 可在 Discord 開啟「使用者設定 → 進階 → 開發者模式」後，右鍵伺服器複製 ID。
+安裝需要 bot 與 applications.commands scopes；這個版本不需要 Message Content、Server Members 或 Presence 等特權 intents。
+啟動時只同步指定伺服器的指令清單，會以程式內的清單取代該應用在此伺服器的既有指令。已加入下述催化劑進度查詢。
+Token 只存本機環境或已被 Git 忽略的 .env，請勿貼到聊天、日誌或提交版本控制。
+
+
+## 催化劑進度圖片
+
+`/催化` 現在以 PNG 資訊卡回覆，取代原本的文字分頁。輸入完整 Bungie 名稱（例如 `守護者#1234`），bot 會先私人延後回覆，查詢最新公開紀錄，再填入 HTML 模板、以 Playwright Chromium 製圖，最後上傳圖片附件；不需要另架網站。
+
+安裝製圖依賴及瀏覽器：
+
+~~~powershell
+python -m pip install -r requirements.txt
+python -m playwright install chromium
+~~~
+
+更新後重新啟動 `python -X utf8 scripts/discord_bot.py`。Windows 使用系統的 Microsoft JhengHei 中文字型；Linux 部署需另安裝繁中文字型，否則中文可能無法正確顯示。
+
+版面為 1440px 寬、每列四把武器，依「動能武器 → 能量武器 → 威能武器」分類。名稱旁列出官方完成條件，下方顯示原始數值與進度條；數值超過需求時仍保留原值，進度條最高 100%。「插入催化劑」的原始 progress 大於 1 顯示綠色方框，其餘已知數值顯示紅色方框。缺少紀錄／進度不補成 0，也不以零進度判斷催化劑未取得；缺少插入數值時顯示「未提供」，不填紅框。
+
+清單取自同版本繁中 Manifest 的完整催化劑分類樹，不再只列玩家可見紀錄。公開 Profile Records 無法讀取時仍回覆錯誤，不把整份隱私受限資料當成零進度。保留 Cross Save 主要平台選擇、Manifest 版本檢查與每人 15 秒冷卻。
+
+實作位置：
+
+- `scripts/catalyst_query.py`：查詢與官方分類樹、武器及目標定義的整合。
+- `scripts/catalyst_card.py`：HTML 填值、公開圖示快取與非同步 Chromium 截圖。
+- `templates/catalyst-card.html`：已核准的四欄版面，可在此調整樣式。
+- `assets/catalyst-weapons.json`：已核對的紀錄 Hash → 武器 Hash 對照快照，來源為 DIM 的 [exotic-to-catalyst-record.json](https://github.com/DestinyItemManager/DIM/blob/master/src/data/d2/exotic-to-catalyst-record.json)。名稱、圖示與完成條件仍從本機官方 Manifest 讀取。新紀錄沒有對照時，僅在名稱與圖示能唯一對應時回退；無法對應則保留紀錄並標示未提供，不任意猜武器。
+
+每次查詢使用獨立的系統暫存目錄，成功、失敗或超過附件限制後均清理玩家 HTML／PNG；不在報告資料夾長期保存玩家查詢。只有官方靜態圖示快取在 `data/card-icons/`，不帶 API Key，下載失敗則以圖示占位保留查詢結果。最多同時執行兩個渲染，製圖逾時或缺少 Chromium 時顯示可讀錯誤。上傳前以互動的附件大小限制檢查圖片。
+
+驗證：
+
+~~~powershell
+python -B -X utf8 -m unittest discover -s tests -v
+~~~
+
+## 鍛造樣式查詢
+
+重啟後使用 `/鍛造`，在「用戶名稱」欄位輸入 `名稱#1234`。結果先獨立各掠奪任務，其餘依賽季／DLC 分類，同一分類合併異域與傳說武器，各分類標題下列出武器與稀有度與「已取得樣式／未取得樣式／無法確認」，可使用上一頁、下一頁瀏覽。已取得代表解鎖鍛造樣式，並非武器本體持有狀態。
+
+清單從同版本繁中 Manifest 的 crafting.outputItemHash 與輸出武器 inventory.recipeItemHash 雙向對照建立，排除 isAdept、redacted、blacklisted 與非武器項目；不以帳號回傳的可見配方作為全目錄。分類先以直接收藏品 sourceString 的掠奪任務名稱獨立分組；最後遺願重發行版缺少 collectibleHash，另以 LAST_WISH_WEAPONS 明確對照 8 個輸出武器 Hash（含來源有誤的舊版天堂暴行），不以同名比對猜測關係。保留原始 source，releaseEvidence 記錄分類依據。其餘分類優先使用 seasonHash → DestinySeasonDefinition；未提供時以 forging_query.py 中明確維護的 RELEASE_SEASONS／RELEASE_DLCS 對照 releases.* trait。賽季名稱從同版本 Manifest 取得；DLC 名稱與發行標籤對照由程式維護，屬分類規則而非官方直接提供的 DLC 欄位。按發行順序排列，同分類的異域、傳說武器混合列出並標示稀有度。未知或矛盾標籤不猜測分類，異域另列「其他異域武器」、其他項目列「其他傳說武器」。重發行武器依本次配方輸出版本的標籤分類，並非推論最初登場或樣式開放的賽季。保留 collectibleHash → sourceString 原文供追溯，掠奪任務分類使用該直接來源；分類不保證當前掉落或活動開放情況。
+
+樣式以各角色 Craftables 的 failedRequirementIndexes 對照官方繁中「尚未解鎖樣式。」條件判斷，不把 DLC／職業等其他失敗條件當成未取得樣式。缺少資料、格式不符或各角色狀態矛盾均顯示無法確認。公開資料受限時仍保留完整配方清單並標示未知。查詢沿用 BUNGIE_API_KEY、Manifest 版本檢查、Cross Save 選擇、15 秒冷卻與私人分頁回覆。
+
+
+### 異域任務彙總
+
+`/鍛造` 先顯示各掠奪任務，其餘依 DLC／賽季分類，同分類保留異域與傳說武器。最後追加「異域任務」，重複列出完整目錄中的所有異域武器，包含原分類只有一把或同分類有其他武器的項目。若原分類總共只有一把武器且為異域，不再顯示該原分類，只在最後彙總列出；若分類仍有其他武器，則保留異域與傳說混合清單。此判斷依完整目錄，與分頁或帳號是否解鎖無關。
+
+彙總屬於顯示規則，不代表 API 已確認每項武器的任務取得途徑。原始目錄不重複新增資料；解鎖總數只計算每把武器一次。
