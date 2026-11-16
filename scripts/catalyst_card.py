@@ -109,20 +109,37 @@ def build_html(player, records, icons=None):
                             f'</div></div><div class="weapon-grid">{"".join(cards)}</div></section>')
     template = (ROOT / "templates/catalyst-card.html").read_text(encoding="utf-8")
     # One pass prevents user text that resembles a placeholder being substituted.
-    replacements = {"player": _escape(player), "sections": "".join(sections)}
-    return re.sub(r"[{][{](player|sections)[}][}]", lambda m: replacements[m[1]], template)
+    present = [category for category in categories if any(r["category"] == category for r in records)]
+    replacements = {"player": _escape(player), "sections": "".join(sections),
+                    "categories": _escape("　／　".join(present))}
+    return re.sub(r"[{][{](player|sections|categories)[}][}]", lambda m: replacements[m[1]], template)
 
 
-async def render_catalyst_card(player, records, output_dir):
-    """Write HTML and PNG only inside the caller's request-specific temp directory."""
+def split_card_records(records):
+    """Keep categories together, and preserve future categories in the last card."""
+    groups = [[row for row in records if row["category"] == category]
+              for category in CATEGORIES]
+    groups[-1].extend(row for row in records if row["category"] not in CATEGORIES)
+    groups = [group for group in groups if group]
+    if not groups:
+        raise QueryError("本次沒有可顯示的催化劑資料。")
+    return groups
+
+
+async def render_catalyst_cards(player, records, output_dir):
+    """Render up to three category cards in one isolated browser session."""
+    return await render_card_pages(player, records, split_card_records(records),
+                                   output_dir, build_html, "catalysts", "催化劑")
+
+
+async def render_card_pages(player, records, groups, output_dir, build_markup, prefix, label):
+    """Shared bounded rendering session for weapon card commands."""
     try:
         async with asyncio.timeout(120):
             async with _RENDER_SLOTS:
                 icons = await load_icons(records)
-                markup = build_html(player, records, icons)
                 output_dir = Path(output_dir)
-                html_path, image_path = output_dir / "catalysts.html", output_dir / "catalysts.png"
-                await asyncio.to_thread(html_path.write_text, markup, encoding="utf-8")
+                image_paths = []
                 try:
                     from playwright.async_api import async_playwright
                 except ImportError as exc:
@@ -136,21 +153,27 @@ async def render_catalyst_card(player, records, output_dir):
                         # All assets are inline. Block every browser network request.
                         await context.route("**/*", lambda route: route.abort())
                         page = await context.new_page()
-                        await page.set_content(markup, wait_until="load")
-                        await page.evaluate("document.fonts.ready")
-                        await page.locator("img").evaluate_all(
-                            "images => Promise.all(images.map(image => image.decode()))")
-                        height = await page.locator(".card").evaluate("el => el.scrollHeight")
-                        if height > 30000:
-                            raise QueryError("催化劑圖片過長，請聯絡管理者調整版面。")
-                        await page.screenshot(path=str(image_path), full_page=True, animations="disabled")
+                        for index, group in enumerate(groups, 1):
+                            markup = build_markup(player, group, icons)
+                            html_path = output_dir / f"{prefix}-{index}.html"
+                            image_path = output_dir / f"{prefix}-{index}.png"
+                            await asyncio.to_thread(html_path.write_text, markup, encoding="utf-8")
+                            await page.set_content(markup, wait_until="load")
+                            await page.evaluate("document.fonts.ready")
+                            await page.locator("img").evaluate_all(
+                                "images => Promise.all(images.map(image => image.decode()))")
+                            height = await page.locator(".card").evaluate("el => el.scrollHeight")
+                            if height > 30000:
+                                raise QueryError(f"{label}圖片過長，請聯絡管理者調整版面。")
+                            await page.screenshot(path=str(image_path), full_page=True, animations="disabled")
+                            image_paths.append(image_path)
                     finally:
                         await browser.close()
-                return image_path
+                return image_paths
     except QueryError:
         raise
     except TimeoutError as exc:
-        raise QueryError("催化劑製圖逾時，請稍後再試。") from exc
+        raise QueryError(f"{label}製圖逾時，請稍後再試。") from exc
     except Exception as exc:
         # Do not expose browser logs, credentials, or private player data.
-        raise QueryError("催化劑製圖失敗，請確認已執行 python -m playwright install chromium。") from exc
+        raise QueryError(f"{label}製圖失敗，請確認已執行 python -m playwright install chromium。") from exc

@@ -1,4 +1,4 @@
-"""Catalyst catalogue, private attachment delivery and rendering boundaries."""
+"""Catalyst catalogue, public attachment delivery and rendering boundaries."""
 import asyncio
 from copy import deepcopy
 import json
@@ -12,7 +12,7 @@ from unittest.mock import AsyncMock, Mock, patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "scripts"))
 import catalyst_query
 from catalyst_query import QueryError, read_definitions
-from catalyst_card import build_html
+from catalyst_card import build_html, split_card_records
 import discord_bot
 
 
@@ -120,32 +120,64 @@ class MarkupTests(unittest.TestCase):
         self.assertNotIn('<div class="goal-track">',markup)
 
 
+class CategoryCardTests(unittest.TestCase):
+    def test_three_categories_keep_all_records_once_in_official_order(self):
+        rows = [{"recordHash":1,"category":"威能武器"},
+                {"recordHash":2,"category":"動能武器"},
+                {"recordHash":3,"category":"能量武器"},
+                {"recordHash":4,"category":"動能武器"}]
+        groups = split_card_records(rows)
+        self.assertEqual([[r["recordHash"] for r in group] for group in groups],
+                         [[2,4],[3],[1]])
+        self.assertEqual(len([r for g in groups for r in g]),len(rows))
+
+    def test_empty_categories_are_skipped_and_future_category_is_not_lost(self):
+        rows=[{"recordHash":1,"category":"動能武器"},
+              {"recordHash":2,"category":"未來分類"}]
+        self.assertEqual(split_card_records(rows),[[rows[0]],[rows[1]]])
+        with self.assertRaises(QueryError):
+            split_card_records([])
+
+    def test_each_image_only_names_its_own_category(self):
+        row={"recordHash":1,"category":"能量武器","weaponName":"武器",
+             "completionDescription":"完成條件","objectiveDetails":[]}
+        markup=build_html("玩家",[row])
+        self.assertIn('<div class="subtitle">能量武器</div>',markup)
+        self.assertNotIn('<h2>動能武器</h2>',markup)
+        self.assertNotIn('<h2>威能武器</h2>',markup)
+
+
 class DiscordAttachmentTests(unittest.IsolatedAsyncioTestCase):
     def interaction(self):
         return Mock(response=Mock(defer=AsyncMock(),send_message=AsyncMock()),
                     edit_original_response=AsyncMock(),filesize_limit=10_000_000)
 
-    async def test_command_defers_privately_uploads_png_and_removes_temporary_files(self):
+    async def test_command_defers_publicly_uploads_png_and_removes_temporary_files(self):
         interaction=self.interaction()
         created=[]
         png=b"\x89PNG\r\n\x1a\n-test"
         async def render(player,records,directory):
-            path=Path(directory)/"catalysts.png"
-            path.write_bytes(png)
-            created.append(path)
-            return path
+            paths=[]
+            for index in range(1,4):
+                path=Path(directory)/f"catalysts-{index}.png"
+                path.write_bytes(png+bytes([index]))
+                created.append(path)
+                paths.append(path)
+            return paths
         uploaded=[]
         async def upload(**kwargs):
             self.assertIsNone(kwargs["view"])
             self.assertIsNone(kwargs["embed"])
-            uploaded.append(kwargs["attachments"][0].fp.read())
+            self.assertEqual([f.filename for f in kwargs["attachments"]],
+                             ["catalysts-1.png","catalysts-2.png","catalysts-3.png"])
+            uploaded.extend(file.fp.read() for file in kwargs["attachments"])
         interaction.edit_original_response.side_effect=upload
         with patch.object(discord_bot,"load_key",return_value="test"), \
              patch.object(discord_bot,"query_catalysts",new=AsyncMock(return_value=[{}])), \
-             patch.object(discord_bot,"render_catalyst_card",side_effect=render):
+             patch.object(discord_bot,"render_catalyst_cards",side_effect=render):
             await discord_bot.catalysts.callback(interaction,"玩家#1234")
-        interaction.response.defer.assert_awaited_once_with(thinking=True,ephemeral=True)
-        self.assertEqual(uploaded,[png])
+        interaction.response.defer.assert_awaited_once_with(thinking=True,ephemeral=False)
+        self.assertEqual(uploaded,[png+bytes([i]) for i in range(1,4)])
         self.assertFalse(created[0].parent.exists())
 
     async def test_oversized_png_is_not_uploaded_and_is_cleaned_up(self):
@@ -153,12 +185,13 @@ class DiscordAttachmentTests(unittest.IsolatedAsyncioTestCase):
         interaction.filesize_limit=1
         created=[]
         async def render(player,records,directory):
-            path=Path(directory)/"catalysts.png"; path.write_bytes(b"oversized")
-            created.append(path)
-            return path
+            small=Path(directory)/"catalysts-1.png"; small.write_bytes(b"x")
+            path=Path(directory)/"catalysts-2.png"; path.write_bytes(b"oversized")
+            created.extend([small,path])
+            return [small,path]
         with patch.object(discord_bot,"load_key",return_value="test"), \
              patch.object(discord_bot,"query_catalysts",new=AsyncMock(return_value=[])), \
-             patch.object(discord_bot,"render_catalyst_card",side_effect=render):
+             patch.object(discord_bot,"render_catalyst_cards",side_effect=render):
             await discord_bot.catalysts.callback(interaction,"玩家#1234")
         kwargs=interaction.edit_original_response.await_args.kwargs
         self.assertIn("附件大小限制",kwargs["content"])
@@ -169,7 +202,7 @@ class DiscordAttachmentTests(unittest.IsolatedAsyncioTestCase):
         interaction=self.interaction()
         with patch.object(discord_bot,"load_key",return_value="test"), \
              patch.object(discord_bot,"query_catalysts",new=AsyncMock(side_effect=QueryError("公開資料受限"))), \
-             patch.object(discord_bot,"render_catalyst_card",new=AsyncMock()) as render:
+             patch.object(discord_bot,"render_catalyst_cards",new=AsyncMock()) as render:
             await discord_bot.catalysts.callback(interaction,"玩家#1234")
         render.assert_not_awaited()
         interaction.edit_original_response.assert_awaited_once_with(content="公開資料受限")

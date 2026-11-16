@@ -1,5 +1,7 @@
 """Craftable weapon catalogue and account pattern unlock state."""
 import asyncio
+from collections import Counter
+from contextlib import closing
 import json
 import re
 import sqlite3
@@ -96,6 +98,28 @@ def exotic_summary(records):
             for row in records if row['rarity'] == '異域']
 
 
+
+def resolve_pattern_progress(definition, scopes, get_objective):
+    """Read matching objective values; missing/conflicting scopes stay unknown."""
+    states = [scope[str(definition['hash'])] for scope in scopes
+              if str(definition['hash']) in scope]
+    result = []
+    for h in definition.get('objectiveHashes', []):
+        detail = get_objective(h)
+        samples = []
+        for state in states:
+            goal = next((g for g in state.get('objectives', []) if g['objectiveHash'] == h), None)
+            if goal and type(goal.get('progress')) is int and type(goal.get('completionValue')) is int:
+                samples.append((goal['progress'], goal['completionValue']))
+            else:
+                samples.append(None)
+        known = bool(samples) and samples[0] is not None and all(v == samples[0] for v in samples)
+        result.append({'description': detail.get('progressDescription') or '樣式解鎖進度',
+                       'progress': samples[0][0] if known else None,
+                       'completionValue': samples[0][1] if known else detail.get('completionValue')})
+    return result
+
+
 def read_patterns(profile, version):
     metadata = ROOT / 'data/inspection/manifest.json'
     path = ROOT / 'data/inspection/world.sqlite'
@@ -106,7 +130,7 @@ def read_patterns(profile, version):
     component = profile.get('characterCraftables') or {}
     characters = {} if component.get('disabled') else component.get('data') or {}
     result = []
-    with sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True) as db:
+    with closing(sqlite3.connect(path.resolve().as_uri() + '?mode=ro', uri=True)) as db:
         def get(table, h):
             row = db.execute(f'SELECT json FROM {table} WHERE id=?', (h if h < 2**31 else h - 2**32,)).fetchone()
             return json.loads(row[0]) if row else {}
@@ -141,7 +165,31 @@ def read_patterns(profile, version):
             result.append({'name': weapon['displayProperties']['name'], 'category': series,
                            'objectives': [label], 'patternUnlocked': unlocked,
                            'weaponHash': weapon_hash, 'recipeHash': recipe['hash'], 'source': source,
-                           'rarity': rarity, 'categoryOrder': category_order, 'releaseEvidence': release})
+                           'rarity': rarity, 'categoryOrder': category_order, 'releaseEvidence': release,
+                           'iconPath': weapon['displayProperties'].get('icon')})
+        pattern_defs = {}
+        for raw, in db.execute("SELECT json FROM DestinyRecordDefinition WHERE json_extract(json,'$.completionInfo.toastStyle')=8"):
+            definition = json.loads(raw)
+            if not definition.get('redacted') and not definition.get('blacklisted'):
+                pattern_defs.setdefault(definition['displayProperties']['name'], []).append(definition)
+        name_counts = Counter(row['name'] for row in result)
+        for row in result:
+            candidates = pattern_defs.get(row['name'], [])
+            row['patternProgress'] = []
+            row['patternRecordHash'] = None
+            if name_counts[row['name']] != 1 or len(candidates) != 1:
+                continue
+            definition = candidates[0]
+            row['patternRecordHash'] = definition['hash']
+            scopes = []
+            component = profile.get('profileRecords') or {}
+            if not component.get('disabled'):
+                scopes.append((component.get('data') or {}).get('records', {}))
+            component = profile.get('characterRecords') or {}
+            if not component.get('disabled'):
+                scopes.extend(c.get('records', {}) for c in (component.get('data') or {}).values())
+            row['patternProgress'] = resolve_pattern_progress(
+                definition, scopes, lambda h: get('DestinyObjectiveDefinition', h))
     if not result:
         raise QueryError('Manifest 中沒有可顯示的鍛造武器，請管理者確認資料庫。')
     return result
@@ -158,7 +206,7 @@ async def query_patterns(value, api_key):
                                         json={'displayName': name, 'displayNameCode': code})
                 selected = select_profile(matches)
                 profile = await request(session, 'GET',
-                    f"Destiny2/{selected['membershipType']}/Profile/{selected['membershipId']}/?components=100,200,1300")
+                    f"Destiny2/{selected['membershipType']}/Profile/{selected['membershipId']}/?components=100,200,900,1300")
                 identity = ((profile.get('profile') or {}).get('data') or {}).get('userInfo', {})
                 if identity.get('membershipId') != selected['membershipId']:
                     raise QueryError('無法確認回傳資料的帳號，請稍後重試。')

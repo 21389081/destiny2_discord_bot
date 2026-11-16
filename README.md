@@ -1,6 +1,6 @@
 # Destiny 2 武器資料驗證
 
-提供 Discord 的 `/催化` 圖片查詢與 `/鍛造` 分頁查詢，也保留官方資料驗證工具。使用 Python 3.14；bot 依賴請見 requirements.txt。
+提供 Discord 的 `/催化` 圖片查詢與 `/鍛造` 圖片查詢，也保留官方資料驗證工具。使用 Python 3.14；bot 依賴請見 requirements.txt。
 
 ## 重跑測試
 
@@ -68,25 +68,25 @@ platform 3 代表 Steam。流程先確認 Manifest 與本機 SQLite 同版本，
 
 每次執行會覆寫此資料夾的成功結果；請先確認程式退出碼及報告 queriedAt。不要將玩家查詢報告或金鑰上傳到共用 Collection。
 
-## Discord 測試機器人
+## Discord 機器人
 
-使用 Python 與 discord.py，在指定測試伺服器提供 `/ping`。
+使用 Python 與 discord.py，全域提供 `/ping`、`/催化` 與 `/鍛造`，可在所有已加入的伺服器使用。指令仍限伺服器頻道，不開放私人訊息或使用者安裝。
 
 1. 安裝依賴：`python -m pip install -r requirements.txt`。
-2. 在根目錄現有 `.env` 加入 `DISCORD_BOT_TOKEN=你的機器人Token` 和 `DISCORD_GUILD_ID=測試伺服器ID`，保留既有 Bungie 設定。支援單純 KEY=value 與整行註解；環境變數優先。
+2. 在根目錄現有 `.env` 加入 `DISCORD_BOT_TOKEN=你的機器人Token` ；`DISCORD_GUILD_ID` 為選填，僅供移除舊測試伺服器的同名專用指令，保留既有 Bungie 設定。支援單純 KEY=value 與整行註解；環境變數優先。
 3. 執行：`python -X utf8 scripts/discord_bot.py`。
-4. 看見登入與同步成功紀錄後，在測試伺服器輸入 `/ping`，應收到只有自己看得到的 Pong 回覆。
+4. 看見登入與同步成功紀錄後，在已加入 bot 的伺服器輸入 `/ping`，應收到只有自己看得到的 Pong 回覆。
 5. 按 Ctrl+C 停止；本機程式停止時 bot 也會離線。
 
 伺服器 ID 可在 Discord 開啟「使用者設定 → 進階 → 開發者模式」後，右鍵伺服器複製 ID。
 安裝需要 bot 與 applications.commands scopes；這個版本不需要 Message Content、Server Members 或 Presence 等特權 intents。
-啟動時只同步指定伺服器的指令清單，會以程式內的清單取代該應用在此伺服器的既有指令。已加入下述催化劑進度查詢。
+啟動時同步三個全域指令，之後加入的新伺服器也可使用。若設定舊的 DISCORD_GUILD_ID，會在全域同步成功後，只移除該伺服器中同名的斜線指令，保留其他名稱與其他類型的指令。遷移完成後可移除 DISCORD_GUILD_ID。全域指令清單受 Discord 客戶端快取影響，必要時重新啟動 Discord 或稍候。各伺服器仍可限制指令與頻道權限。
 Token 只存本機環境或已被 Git 忽略的 .env，請勿貼到聊天、日誌或提交版本控制。
 
 
 ## 催化劑進度圖片
 
-`/催化` 現在以 PNG 資訊卡回覆，取代原本的文字分頁。輸入完整 Bungie 名稱（例如 `守護者#1234`），bot 會先私人延後回覆，查詢最新公開紀錄，再填入 HTML 模板、以 Playwright Chromium 製圖，最後上傳圖片附件；不需要另架網站。
+`/催化` 現在以三張分類 PNG 資訊卡回覆（動能、能量、威能），取代原本的文字分頁。輸入完整 Bungie 名稱（例如 `守護者#1234`），bot 會先公開延後回覆，查詢最新公開紀錄，再填入 HTML 模板、以 Playwright Chromium 製圖，最後在同一則公開回覆上傳三張圖片附件，讓頻道內的人都能查看；不需要另架網站。
 
 安裝製圖依賴及瀏覽器：
 
@@ -97,7 +97,7 @@ python -m playwright install chromium
 
 更新後重新啟動 `python -X utf8 scripts/discord_bot.py`。Windows 使用系統的 Microsoft JhengHei 中文字型；Linux 部署需另安裝繁中文字型，否則中文可能無法正確顯示。
 
-版面為 1440px 寬、每列四把武器，依「動能武器 → 能量武器 → 威能武器」分類。名稱旁列出官方完成條件，下方顯示原始數值與進度條；數值超過需求時仍保留原值，進度條最高 100%。「插入催化劑」的原始 progress 大於 1 顯示綠色方框，其餘已知數值顯示紅色方框。缺少紀錄／進度不補成 0，也不以零進度判斷催化劑未取得；缺少插入數值時顯示「未提供」，不填紅框。
+每張圖片為 1440px 寬、每列四把武器，依「動能武器 → 能量武器 → 威能武器」分成三張，每張保留玩家標題、分類與完整卡片，不從武器中間裁切。空分類不產生圖片；未來新增的分類保留在最後一張。名稱旁列出官方完成條件，下方顯示原始數值與進度條；數值超過需求時仍保留原值，進度條最高 100%。「插入催化劑」的原始 progress 大於 1 顯示綠色方框，其餘已知數值顯示紅色方框。缺少紀錄／進度不補成 0，也不以零進度判斷催化劑未取得；缺少插入數值時顯示「未提供」，不填紅框。
 
 清單取自同版本繁中 Manifest 的完整催化劑分類樹，不再只列玩家可見紀錄。公開 Profile Records 無法讀取時仍回覆錯誤，不把整份隱私受限資料當成零進度。保留 Cross Save 主要平台選擇、Manifest 版本檢查與每人 15 秒冷卻。
 
@@ -118,11 +118,11 @@ python -B -X utf8 -m unittest discover -s tests -v
 
 ## 鍛造樣式查詢
 
-重啟後使用 `/鍛造`，在「用戶名稱」欄位輸入 `名稱#1234`。結果先獨立各掠奪任務，其餘依賽季／DLC 分類，同一分類合併異域與傳說武器，各分類標題下列出武器與稀有度與「已取得樣式／未取得樣式／無法確認」，可使用上一頁、下一頁瀏覽。已取得代表解鎖鍛造樣式，並非武器本體持有狀態。
+重啟後使用 `/鍛造`，在「用戶名稱」欄位輸入 `名稱#1234`。結果先獨立各掠奪任務，其餘依賽季／DLC 分類，同一分類合併異域與傳說武器，各分類標題下列出武器與稀有度與「已取得樣式／未取得樣式／無法確認」，以四張公開圖片回覆，每列四把武器。已取得代表解鎖鍛造樣式，並非武器本體持有狀態。
 
 清單從同版本繁中 Manifest 的 crafting.outputItemHash 與輸出武器 inventory.recipeItemHash 雙向對照建立，排除 isAdept、redacted、blacklisted 與非武器項目；不以帳號回傳的可見配方作為全目錄。分類先以直接收藏品 sourceString 的掠奪任務名稱獨立分組；最後遺願重發行版缺少 collectibleHash，另以 LAST_WISH_WEAPONS 明確對照 8 個輸出武器 Hash（含來源有誤的舊版天堂暴行），不以同名比對猜測關係。保留原始 source，releaseEvidence 記錄分類依據。其餘分類優先使用 seasonHash → DestinySeasonDefinition；未提供時以 forging_query.py 中明確維護的 RELEASE_SEASONS／RELEASE_DLCS 對照 releases.* trait。賽季名稱從同版本 Manifest 取得；DLC 名稱與發行標籤對照由程式維護，屬分類規則而非官方直接提供的 DLC 欄位。按發行順序排列，同分類的異域、傳說武器混合列出並標示稀有度。未知或矛盾標籤不猜測分類，異域另列「其他異域武器」、其他項目列「其他傳說武器」。重發行武器依本次配方輸出版本的標籤分類，並非推論最初登場或樣式開放的賽季。保留 collectibleHash → sourceString 原文供追溯，掠奪任務分類使用該直接來源；分類不保證當前掉落或活動開放情況。
 
-樣式以各角色 Craftables 的 failedRequirementIndexes 對照官方繁中「尚未解鎖樣式。」條件判斷，不把 DLC／職業等其他失敗條件當成未取得樣式。缺少資料、格式不符或各角色狀態矛盾均顯示無法確認。公開資料受限時仍保留完整配方清單並標示未知。查詢沿用 BUNGIE_API_KEY、Manifest 版本檢查、Cross Save 選擇、15 秒冷卻與私人分頁回覆。
+樣式以各角色 Craftables 的 failedRequirementIndexes 對照官方繁中「尚未解鎖樣式。」條件判斷，不把 DLC／職業等其他失敗條件當成未取得樣式。缺少資料、格式不符或各角色狀態矛盾均顯示無法確認。公開資料受限時仍保留完整配方清單並標示未知。查詢沿用 BUNGIE_API_KEY、Manifest 版本檢查、Cross Save 選擇、15 秒冷卻；回覆改為公開圖片附件。
 
 
 ### 異域任務彙總
@@ -130,3 +130,12 @@ python -B -X utf8 -m unittest discover -s tests -v
 `/鍛造` 先顯示各掠奪任務，其餘依 DLC／賽季分類，同分類保留異域與傳說武器。最後追加「異域任務」，重複列出完整目錄中的所有異域武器，包含原分類只有一把或同分類有其他武器的項目。若原分類總共只有一把武器且為異域，不再顯示該原分類，只在最後彙總列出；若分類仍有其他武器，則保留異域與傳說混合清單。此判斷依完整目錄，與分頁或帳號是否解鎖無關。
 
 彙總屬於顯示規則，不代表 API 已確認每項武器的任務取得途徑。原始目錄不重複新增資料；解鎖總數只計算每把武器一次。
+
+
+### 鍛造樣式圖片與數值進度
+
+`/鍛造` 沿用催化劑的四欄圖片樣式與圖示快取，在同一則公開回覆上傳四張圖片，依分類標題與四欄卡片列數平衡各張高度；資料少於四把時不產生空圖。分類保持掠奪任務、DLC／賽季及異域任務彙總；過長時僅在武器卡片之間換圖，續圖保留分類標題。製圖使用獨立暫存目錄，附件回傳後清理。
+
+每把武器列出樣式解鎖狀態；數值進度取自 components=900 的公開 Records 目標。靜態紀錄限定 completionInfo.toastStyle=8（CraftingRecipeUnlocked），且必須在配方目錄及樣式紀錄中皆只有一個同名項目才建立對應。這是保守的名稱關聯，並非官方提供的直接 Hash 關聯。缺少或有歧義時不猜進度；零值與未提供分開顯示，不以已解鎖自動補滿數值。多個紀錄範圍數值矛盾時顯示未提供。解鎖狀態仍獨立以原本 Craftables 條件判斷。
+
+實作：`scripts/forging_card.py`、`templates/forging-card.html`；共用 `scripts/catalyst_card.py` 的有界 Chromium 製圖流程。數值及分類測試位於 `tests/test_forging_cards.py`。

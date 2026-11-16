@@ -1,6 +1,6 @@
-"""Run the development Discord bot: python scripts/discord_bot.py."""
+"""Run the Discord bot: python scripts/discord_bot.py."""
 from collections import Counter
-from contextlib import closing
+from contextlib import ExitStack, closing
 import logging
 import os
 from pathlib import Path
@@ -10,8 +10,9 @@ import discord
 from discord import app_commands
 from catalyst_query import QueryError, parse_name, query_catalysts
 from run_postman import load_key
-from catalyst_card import render_catalyst_card
+from catalyst_card import render_catalyst_cards
 from forging_query import query_patterns, exotic_summary
+from forging_card import render_forging_cards
 
 ROOT = Path(__file__).resolve().parents[1]
 logger = logging.getLogger(__name__)
@@ -33,29 +34,49 @@ def load_config():
     guild = os.environ.get("DISCORD_GUILD_ID", settings.get("DISCORD_GUILD_ID", "")).strip()
     if not token or token.startswith("<"):
         raise ValueError("請在專案 .env 設定 DISCORD_BOT_TOKEN。")
-    if not guild.isascii() or not guild.isdecimal() or not 0 < int(guild) < 2**64:
-        raise ValueError("請在專案 .env 設定有效的 DISCORD_GUILD_ID（測試伺服器 ID）。")
-    return token, int(guild)
+    if guild and (not guild.isascii() or not guild.isdecimal() or not 0 < int(guild) < 2**64):
+        raise ValueError("DISCORD_GUILD_ID 若有設定，需為有效的舊測試伺服器 ID。")
+    return token, int(guild) if guild else None
 
 
 class DestinyBot(discord.Client):
-    def __init__(self, guild_id: int):
+    def __init__(self, guild_id: int | None = None):
         intents = discord.Intents.none()
         intents.guilds = True
         super().__init__(intents=intents, allowed_mentions=discord.AllowedMentions.none())
-        self.test_guild = discord.Object(id=guild_id)
-        self.tree = app_commands.CommandTree(self)
-        self.tree.add_command(ping, guild=self.test_guild)
-        self.tree.add_command(catalysts, guild=self.test_guild)
-        self.tree.add_command(forging, guild=self.test_guild)
+        # This ID is only for migrating old guild commands, never for availability.
+        self.legacy_guild = discord.Object(id=guild_id) if guild_id else None
+        self.tree = app_commands.CommandTree(
+            self,
+            allowed_contexts=app_commands.AppCommandContext(
+                guild=True, dm_channel=False, private_channel=False),
+            allowed_installs=app_commands.AppInstallationType(guild=True, user=False))
+        self.tree.add_command(ping)
+        self.tree.add_command(catalysts)
+        self.tree.add_command(forging)
 
     async def setup_hook(self):
+        # Register globally before removing the previous guild-only versions.
         # Sync once on startup, rather than each time the Gateway reconnects.
-        commands = await self.tree.sync(guild=self.test_guild)
-        logger.info("已同步 %s 個指令至測試伺服器 %s", len(commands), self.test_guild.id)
+        commands = await self.tree.sync()
+        logger.info("已同步 %s 個全域指令：%s", len(commands),
+                    "、".join(command.name for command in commands))
+        if self.legacy_guild:
+            names = {command.name for command in self.tree.get_commands()}
+            removed = 0
+            try:
+                for command in await self.tree.fetch_commands(guild=self.legacy_guild):
+                    if command.name in names and command.type == discord.AppCommandType.chat_input:
+                        await command.delete()
+                        removed += 1
+            except discord.HTTPException as exc:
+                # A removed/inaccessible old guild must not disable global commands.
+                logger.warning("全域同步成功；舊伺服器指令清理未完成：%s", type(exc).__name__)
+            else:
+                logger.info("已清除舊測試伺服器的 %s 個同名專用指令", removed)
 
     async def on_ready(self):
-        logger.info("已登入 Discord：%s；可在測試伺服器使用 /鍛造、/催化 或 /ping", self.user)
+        logger.info("已登入 Discord：%s；所有已加入的伺服器可使用 /鍛造、/催化 或 /ping", self.user)
 
 
 @app_commands.command(name="ping", description="確認機器人是否正常運作")
@@ -162,7 +183,7 @@ async def catalysts(interaction: discord.Interaction, player: str):
     except QueryError as exc:
         await interaction.response.send_message(str(exc), ephemeral=True)
         return
-    await interaction.response.defer(thinking=True, ephemeral=True)
+    await interaction.response.defer(thinking=True, ephemeral=False)
     try:
         try:
             api_key = load_key()
@@ -172,12 +193,14 @@ async def catalysts(interaction: discord.Interaction, player: str):
         # A unique directory per interaction prevents cross-player file reuse.
         # Discord has consumed the upload before this context removes the files.
         with TemporaryDirectory(prefix="destiny-catalysts-") as temporary:
-            image_path = await render_catalyst_card(player.strip(), records, temporary)
-            if image_path.stat().st_size > interaction.filesize_limit:
+            image_paths = await render_catalyst_cards(player.strip(), records, temporary)
+            if any(path.stat().st_size > interaction.filesize_limit for path in image_paths):
                 raise QueryError("催化劑圖片超過此 Discord 互動的附件大小限制，請聯絡管理者。")
-            with closing(discord.File(image_path, filename="catalysts.png")) as image:
+            with ExitStack() as files:
+                images = [files.enter_context(closing(discord.File(path, filename=path.name)))
+                          for path in image_paths]
                 await interaction.edit_original_response(
-                    content=None, embed=None, attachments=[image], view=None)
+                    content=None, embed=None, attachments=images, view=None)
     except QueryError as exc:
         await interaction.edit_original_response(content=str(exc))
     except Exception as exc:
@@ -207,15 +230,22 @@ async def forging(interaction: discord.Interaction, player: str):
     except QueryError as exc:
         await interaction.response.send_message(str(exc), ephemeral=True)
         return
-    await interaction.response.defer(thinking=True, ephemeral=True)
+    await interaction.response.defer(thinking=True, ephemeral=False)
     try:
         try:
             api_key = load_key()
         except ValueError:
             raise QueryError("尚未設定 BUNGIE_API_KEY，請聯絡管理者。")
         records = await query_patterns(player, api_key)
-        view = CatalystPages(interaction.user.id, player, records, command="鍛造")
-        await interaction.edit_original_response(embed=view.embed(), view=view)
+        with TemporaryDirectory(prefix="destiny-forging-") as temporary:
+            paths = await render_forging_cards(player.strip(), records, temporary)
+            if any(path.stat().st_size > interaction.filesize_limit for path in paths):
+                raise QueryError("鍛造圖片超過此 Discord 互動的附件大小限制，請聯絡管理者。")
+            with ExitStack() as files:
+                images = [files.enter_context(closing(discord.File(path, filename=path.name)))
+                          for path in paths]
+                await interaction.edit_original_response(
+                    content=None, embed=None, attachments=images, view=None)
     except QueryError as exc:
         await interaction.edit_original_response(content=str(exc))
     except Exception as exc:
