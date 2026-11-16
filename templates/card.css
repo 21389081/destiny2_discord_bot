@@ -1,0 +1,264 @@
+/* Shared final four-column card styles. Inline at render time. */
+* {
+  box-sizing: border-box;
+}
+
+html,body {
+  margin: 0;
+  background: #0c131d;
+  color: #eef2f5;
+  font-family: "Microsoft JhengHei",sans-serif;
+}
+
+.card {
+  border-top: 7px solid #d8b76e;
+  background: radial-gradient(ellipse 1000px 700px at 100% 0%,#25384b,transparent),#101924;
+  width: 1440px;
+  padding: 30px 42px;
+}
+
+.eyebrow {
+  display: flex;
+  justify-content: space-between;
+  font: 14px Arial;
+  letter-spacing: 3px;
+  color: #d7ba79;
+}
+
+h1 {
+  line-height: 1.6;
+  margin: 17px 0 5px;
+  letter-spacing: 1px;
+  font-weight: 600;
+  font-size: 35px;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+h1 span {
+  color: #e3c889;
+}
+
+.subtitle {
+  color: #8fa4b7;
+  font-size: 15px;
+  letter-spacing: 2px;
+  margin-top: 7px;
+}
+
+section {
+  margin-top: 25px;
+}
+
+.section-title {
+  display: flex;
+  justify-content: space-between;
+  align-items: end;
+  border-bottom: 2px solid #bba060;
+  padding-bottom: 10px;
+}
+
+.section-title>div {
+  display: flex;
+  gap: 17px;
+  align-items: center;
+}
+
+.section-index {
+  font: 18px Arial;
+  color: #a98f59;
+  border: 1px solid #8d794541;
+  padding: 6px 9px;
+}
+
+h2 {
+  margin: 0;
+  letter-spacing: 3px;
+  font-size: 27px;
+}
+
+.item {
+  display: grid;
+  gap: 8px 9px;
+  background: #1a2736;
+  border: 1px solid #ffffff0d;
+  border-radius: 3px;
+  align-content: start;
+  align-items: start;
+  min-height: 0;
+  grid-template-rows: auto 1fr;
+  padding: 12px;
+  grid-template-columns: 42px minmax(0,1fr);
+}
+
+.item img,.missing {
+  object-fit: cover;
+  flex-shrink: 0;
+  border: 1px solid #c5a249;
+  border-radius: 2px;
+  width: 42px;
+  height: 42px;
+}
+
+.missing {
+  display: grid;
+  place-items: center;
+  color: #c8a55a;
+  font-size: 30px;
+}
+
+.identity {
+  flex: 1;
+  padding: 0;
+  min-width: 0;
+  align-self: center;
+}
+
+h3 {
+  margin: 0;
+  font-size: 18px;
+  line-height: 1.35;
+  letter-spacing: 0;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.weapon-grid {
+  display: grid;
+  margin-top: 15px;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  gap: 9px;
+}
+
+.item img {
+  align-self: start;
+  margin-top: 3px;
+}
+
+.details {
+  grid-column: 1/-1;
+  align-self: start;
+  border-top: 1px solid #ffffff0b;
+  margin-top: 0;
+  padding-top: 8px;
+}
+
+.goal-heading {
+  font-size: 10px;
+  letter-spacing: 1px;
+  color: #c5aa71;
+  line-height: 1.5;
+}
+
+.progress-heading {
+  margin-bottom: 6px;
+  margin-top: 0;
+}
+
+.objective {
+  margin-top: 6px;
+}
+
+.goal-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  align-items: baseline;
+  line-height: 1.6;
+  font-size: 11px;
+}
+
+.goal-line>span {
+  color: #91a8bb;
+  overflow-wrap: anywhere;
+}
+
+.goal-line>b {
+  font: 12px Arial;
+  white-space: nowrap;
+  color: #dce5ed;
+  font-weight: 400;
+}
+
+.goal-track {
+  height: 3px;
+  background: #0c1520;
+  margin-top: 5px;
+  overflow: hidden;
+  border-radius: 2px;
+}
+
+.goal-track i {
+  display: block;
+  height: 100%;
+  background: #c7a966;
+}
+
+.achieved .goal-track i {
+  background: #86bfa4;
+}
+
+.achieved .goal-line>b {
+  color: #a9d7be;
+}
+
+.insert-goal .goal-line>span {
+  font-size: 10px;
+  color: #7c93a8;
+}
+
+.insert-goal .goal-line>b {
+  color: #8fa6bb;
+  font-size: 11px;
+}
+
+.no-objective {
+  font-size: 11px;
+  line-height: 1.8;
+  color: #c6ac7d;
+}
+
+.identity h3 {
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+.name-condition {
+  font-weight: 400;
+  color: #a7bacb;
+  font-size: 12px;
+  line-height: 1.7;
+}
+
+.insertion-square {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+  border-radius: 2px;
+  border: 1px solid;
+}
+
+.insertion-square.green {
+  background: #73c89a;
+  border-color: #91dfb5;
+}
+
+.insertion-square.red {
+  background: #ce6269;
+  border-color: #e1898f;
+}
+
+.insert-goal .goal-line {
+  align-items: center;
+  min-height: 19px;
+}
+
+.insert-goal .goal-line>span:first-child {
+  font-size: 11px;
+  color: #91a8bb;
+}
+
+section:first-of-type {
+  margin-top: 24px;
+}

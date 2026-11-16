@@ -3,9 +3,13 @@
 !.env.example
 data/
 reports/
-.postman/
 __pycache__/
 
 
 output/
 .playwright-cli/
+.venv/
+*.egg-info/
+.ruff_cache/
+build/
+dist/

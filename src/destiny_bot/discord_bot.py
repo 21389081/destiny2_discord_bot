@@ -1,0 +1,175 @@
+"""Global guild-only Discord commands and isolated image delivery."""
+
+import logging
+from collections.abc import Awaitable, Callable, Sequence
+from contextlib import ExitStack, closing
+from pathlib import Path
+from tempfile import TemporaryDirectory
+
+import discord
+from discord import app_commands
+
+from .bungie import parse_bungie_name
+from .catalysts import query_catalysts
+from .config import load_api_key, load_bot_config
+from .errors import QueryError
+from .models import CardRecord
+from .patterns import query_patterns
+from .rendering.catalyst_card import render_catalyst_cards
+from .rendering.pattern_card import render_pattern_cards
+
+logger = logging.getLogger(__name__)
+
+
+class DestinyBot(discord.Client):
+    def __init__(self, guild_id: int | None = None):
+        intents = discord.Intents.none()
+        intents.guilds = True
+        super().__init__(intents=intents, allowed_mentions=discord.AllowedMentions.none())
+        # This ID is only for migrating old guild commands, never for availability.
+        self.legacy_guild = discord.Object(id=guild_id) if guild_id else None
+        self.tree = app_commands.CommandTree(
+            self,
+            allowed_contexts=app_commands.AppCommandContext(
+                guild=True, dm_channel=False, private_channel=False
+            ),
+            allowed_installs=app_commands.AppInstallationType(guild=True, user=False),
+        )
+        self.tree.add_command(catalysts)
+        self.tree.add_command(forging)
+
+    async def setup_hook(self) -> None:
+        # Register globally before removing the previous guild-only versions.
+        # Sync once on startup, rather than each time the Gateway reconnects.
+        commands = await self.tree.sync()
+        logger.info(
+            "已同步 %s 個全域指令：%s",
+            len(commands),
+            "、".join(command.name for command in commands),
+        )
+        if self.legacy_guild:
+            # Also retire the old health-check command from the test guild.
+            names = {command.name for command in self.tree.get_commands()} | {"ping"}
+            removed = 0
+            try:
+                for command in await self.tree.fetch_commands(guild=self.legacy_guild):
+                    if command.name in names and command.type == discord.AppCommandType.chat_input:
+                        await command.delete()
+                        removed += 1
+            except discord.HTTPException as exc:
+                # A removed/inaccessible old guild must not disable global commands.
+                logger.warning("全域同步成功；舊伺服器指令清理未完成：%s", type(exc).__name__)
+            else:
+                logger.info("已清除舊測試伺服器的 %s 個同名專用指令", removed)
+
+    async def on_ready(self) -> None:
+        logger.info("已登入 Discord：%s；所有已加入的伺服器可使用 /鍛造 或 /催化", self.user)
+
+
+async def deliver_cards[Record: CardRecord](
+    interaction: discord.Interaction,
+    player: str,
+    query: Callable[[str, str], Awaitable[list[Record]]],
+    render: Callable[[str, Sequence[Record], str], Awaitable[list[Path]]],
+    prefix: str,
+    label: str,
+) -> None:
+    """Share delivery while retaining separate command definitions and cooldowns."""
+    try:
+        parse_bungie_name(player)
+    except QueryError as exc:
+        await interaction.response.send_message(str(exc), ephemeral=True)
+        return
+    await interaction.response.defer(thinking=True, ephemeral=False)
+    try:
+        try:
+            api_key = load_api_key()
+        except ValueError as exc:
+            raise QueryError("尚未設定 BUNGIE_API_KEY，請聯絡管理者。") from exc
+        records = await query(player, api_key)
+        # Each interaction owns its files until Discord has consumed the upload.
+        with TemporaryDirectory(prefix=f"destiny-{prefix}-") as temporary:
+            paths = await render(player.strip(), records, temporary)
+            if any(path.stat().st_size > interaction.filesize_limit for path in paths):
+                raise QueryError(f"{label}圖片超過此 Discord 互動的附件大小限制，請聯絡管理者。")
+            with ExitStack() as files:
+                images = [
+                    files.enter_context(closing(discord.File(path, filename=path.name)))
+                    for path in paths
+                ]
+                await interaction.edit_original_response(
+                    content=None, embed=None, attachments=images, view=None
+                )
+    except QueryError as exc:
+        await interaction.edit_original_response(content=str(exc))
+    except Exception as exc:
+        # Never log credentials, HTTP headers, player payloads or browser logs.
+        logger.error("%s查詢失敗：%s", label, type(exc).__name__)
+        await interaction.edit_original_response(content="查詢失敗，請稍後重試或聯絡管理者。")
+
+
+@app_commands.command(name="催化", description="查詢玩家的催化劑目標進度")
+@app_commands.rename(player="用戶名稱")
+@app_commands.describe(player="完整 Bungie 名稱，例如：守護者#1234")
+@app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
+async def catalysts(interaction: discord.Interaction, player: str) -> None:
+    await deliver_cards(
+        interaction, player, query_catalysts, render_catalyst_cards, "catalysts", "催化劑"
+    )
+
+
+async def command_error(
+    interaction: discord.Interaction, error: app_commands.AppCommandError
+) -> None:
+    if isinstance(error, app_commands.CommandOnCooldown):
+        await interaction.response.send_message(
+            f"請在 {error.retry_after:.0f} 秒後再查詢。", ephemeral=True
+        )
+    else:
+        logger.error("指令失敗：%s", type(error).__name__)
+        if not interaction.response.is_done():
+            await interaction.response.send_message("指令執行失敗，請稍後重試。", ephemeral=True)
+
+
+catalysts.error(command_error)
+
+
+@app_commands.command(name="鍛造", description="依掠奪任務、DLC與賽季查詢鍛造樣式")
+@app_commands.rename(player="用戶名稱")
+@app_commands.describe(player="完整 Bungie 名稱，例如：守護者#1234")
+@app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
+async def forging(interaction: discord.Interaction, player: str) -> None:
+    await deliver_cards(
+        interaction, player, query_patterns, render_pattern_cards, "forging", "鍛造"
+    )
+
+
+forging.error(command_error)
+
+
+def main() -> int:
+    logging.basicConfig(
+        level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s"
+    )
+    try:
+        token, guild_id = load_bot_config()
+    except ValueError as exc:
+        logger.error("%s", exc)
+        return 1
+    bot = DestinyBot(guild_id)
+    try:
+        bot.run(token, log_handler=None)
+    except discord.LoginFailure:
+        logger.error("Discord 登入失敗，請檢查 DISCORD_BOT_TOKEN。")
+        return 1
+    except discord.HTTPException as exc:
+        logger.error(
+            "Discord API 請求失敗（HTTP %s）；請確認伺服器 ID、bot 安裝與 applications.commands scope。",
+            exc.status,
+        )
+        return 1
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
