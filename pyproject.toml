@@ -1,0 +1,30 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "destiny2-discord-bot"
+version = "0.1.0"
+description = "Traditional Chinese Destiny 2 catalyst and weapon pattern cards for Discord"
+requires-python = ">=3.14"
+dependencies = [
+    "discord.py==2.7.1",
+    "aiohttp>=3.12,<4",
+    "playwright>=1.58,<2",
+]
+
+[project.optional-dependencies]
+dev = ["ruff"]
+
+[project.scripts]
+destiny-bot = "destiny_bot.discord_bot:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.ruff]
+target-version = "py314"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I"]
