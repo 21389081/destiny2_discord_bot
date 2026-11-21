@@ -4,6 +4,13 @@ import os
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+MAX_WEAPON_IMAGE_BYTES = 5_000_000
+MAX_ACTIVITY_IMAGE_BYTES = 5_000_000
+AMMO_ICONS = {
+    1: "/img/destiny_content/ammo_types/primary.png",
+    2: "/img/destiny_content/ammo_types/special.png",
+    3: "/img/destiny_content/ammo_types/heavy.png",
+}
 
 
 def read_settings(root: Path = ROOT) -> dict[str, str]:

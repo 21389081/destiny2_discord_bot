@@ -11,6 +11,30 @@ from .models import JsonObject
 API_URL = "https://www.bungie.net/Platform/"
 
 
+async def query_public_milestones[Report](
+    api_key: str,
+    read_report: Callable[[JsonObject, str], Report],
+) -> Report:
+    """Read current public milestones without an account or player OAuth."""
+    try:
+        async with asyncio.timeout(90):
+            async with aiohttp.ClientSession(
+                headers={"X-API-Key": api_key}, timeout=aiohttp.ClientTimeout(total=25)
+            ) as session:
+                manifest = await request(session, "GET", "Destiny2/Manifest/")
+                milestones = await request(session, "GET", "Destiny2/Milestones/")
+                if (
+                    not isinstance(manifest, dict)
+                    or not isinstance(manifest.get("version"), str)
+                    or not manifest["version"]
+                    or not isinstance(milestones, dict)
+                ):
+                    raise QueryError("Bungie 回應格式異常，請稍後重試。")
+                return await asyncio.to_thread(read_report, milestones, manifest["version"])
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as exc:
+        raise QueryError("查詢逾時或 Bungie 回應異常，請稍後重試。") from exc
+
+
 def parse_bungie_name(value: str) -> tuple[str, int]:
     name, separator, code = value.strip().rpartition("#")
     if (
@@ -90,5 +114,24 @@ async def query_records[Record](
                 if identity.get("membershipId") != selected["membershipId"]:
                     raise QueryError("無法確認回傳資料的帳號，請稍後重試。")
                 return await asyncio.to_thread(read_records, profile, manifest["version"])
+    except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as exc:
+        raise QueryError("查詢逾時或 Bungie 回應異常，請稍後重試。") from exc
+
+
+async def query_manifest[Record](
+    value: str,
+    api_key: str,
+    read_records: Callable[[str, str], list[Record]],
+) -> list[Record]:
+    """Version-check a static query without requesting any player account data."""
+    try:
+        async with asyncio.timeout(90):
+            async with aiohttp.ClientSession(
+                headers={"X-API-Key": api_key}, timeout=aiohttp.ClientTimeout(total=25)
+            ) as session:
+                manifest = await request(session, "GET", "Destiny2/Manifest/")
+                if not isinstance(manifest, dict) or not isinstance(manifest.get("version"), str):
+                    raise QueryError("Bungie 回應格式異常，請稍後重試。")
+                return await asyncio.to_thread(read_records, value, manifest["version"])
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as exc:
         raise QueryError("查詢逾時或 Bungie 回應異常，請稍後重試。") from exc

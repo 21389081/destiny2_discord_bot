@@ -1,4 +1,4 @@
-"""Bounded, isolated Chromium rendering shared by both weapon card commands."""
+"""Bounded, isolated Chromium rendering shared by all card commands."""
 
 import asyncio
 from collections.abc import Callable, Sequence
@@ -17,9 +17,11 @@ _DECODE_IMAGES = """images => Promise.all(images.map(async image => {
     } catch {
         const path = image.dataset.iconPath;
         const placeholder = document.createElement('div');
-        placeholder.className = 'missing';
-        placeholder.textContent = '◇';
-        placeholder.setAttribute('aria-label', '武器圖示未提供');
+        const artwork = image.classList.contains('weapon-art');
+        const activity = image.classList.contains('activity-art');
+        placeholder.className = artwork ? 'art-missing' : activity ? 'activity-art-missing' : 'missing';
+        placeholder.textContent = artwork ? '武器全圖未提供' : activity ? '活動圖片未提供' : '◇';
+        placeholder.setAttribute('aria-label', artwork ? '武器全圖未提供' : activity ? '活動圖片未提供' : '圖示未提供');
         image.replaceWith(placeholder);
         return path;
     }
@@ -34,6 +36,8 @@ async def render_card_pages[Record: CardRecord](
     build_markup: Callable[[str, Sequence[Record], dict[str, str]], str],
     prefix: str,
     label: str,
+    *,
+    crop_to_card: bool = False,
 ) -> list[Path]:
     try:
         async with asyncio.timeout(_RENDER_TIMEOUT):
@@ -72,9 +76,14 @@ async def render_card_pages[Record: CardRecord](
                             height = await page.locator(".card").evaluate("el => el.scrollHeight")
                             if height > 30000:
                                 raise QueryError(f"{label}圖片過長，請聯絡管理者調整版面。")
-                            await page.screenshot(
-                                path=str(image_path), full_page=True, animations="disabled"
-                            )
+                            if crop_to_card:
+                                await page.locator(".card").screenshot(
+                                    path=str(image_path), animations="disabled"
+                                )
+                            else:
+                                await page.screenshot(
+                                    path=str(image_path), full_page=True, animations="disabled"
+                                )
                             image_paths.append(image_path)
                     finally:
                         await browser.close()

@@ -1,0 +1,914 @@
+{
+  "provenance": {
+    "source": "Official Bungie Manifest",
+    "manifest_version": "245114.26.10.13.2000-1-bnet.66137",
+    "language": "zh-cht",
+    "weapon_hash": 42435996,
+    "verified_on": "2026-11-17",
+    "ui_reference": "https://www.bungie.net/7/en/News/article/dev_insights_weapons_artifacts_focusing_preview",
+    "api_reference": "https://bungie-net.github.io/multi/schema_Destiny-Definitions-DestinyInventoryItemDefinition.html",
+    "notes": "Reviewed, fixed-version presentation fixture. Not weapon search logic. Only normal-tier plugs from this exact weapon version are included. No player data or usage rates."
+  },
+  "english_name": "MINT RETROGRADE",
+  "ammo_icon": {
+    "ammoType": 2,
+    "icon": "/img/destiny_content/ammo_types/special.png",
+    "source": "https://www.bungie.net/img/destiny_content/ammo_types/special.png"
+  },
+  "weapon": {
+    "hash": 42435996,
+    "displayProperties": {
+      "description": "",
+      "name": "薄荷逆行",
+      "icon": "/common/destiny2_content/icons/fcb3832c5d129eb787c2fff1506f70c3.jpg",
+      "iconHash": 42435996,
+      "hasIcon": true
+    },
+    "itemTypeDisplayName": "脈衝步槍",
+    "inventory": {
+      "maxStackSize": 1,
+      "bucketTypeHash": 1498876634,
+      "recoveryBucketTypeHash": 215593132,
+      "tierTypeHash": 4008398120,
+      "isInstanceItem": true,
+      "nonTransferrableOriginal": false,
+      "tierTypeName": "傳說",
+      "tierType": 5,
+      "expirationTooltip": "",
+      "expiredInActivityMessage": "",
+      "expiredInOrbitMessage": "",
+      "suppressExpirationWhenObjectivesComplete": true
+    },
+    "equippingBlock": {
+      "uniqueLabelHash": 0,
+      "equipmentSlotTypeHash": 1498876634,
+      "attributes": 0,
+      "equippingSoundHash": 0,
+      "hornSoundHash": 0,
+      "ammoType": 2,
+      "displayStrings": [
+        ""
+      ]
+    },
+    "screenshot": "/common/destiny2_content/screenshots/42435996.jpg",
+    "flavorText": "有些事物魅力歷久不衰。"
+  },
+  "frame": {
+    "hash": 2928496916,
+    "displayProperties": {
+      "description": "發射會在撞擊時爆炸造成高傷害的自行推進微型導彈。",
+      "name": "微型導彈",
+      "icon": "/common/destiny2_content/icons/0362f949c16fe72358a5c7bb93be3f60.png",
+      "iconHash": 2928496916,
+      "iconSequences": [
+        {
+          "frames": [
+            "/common/destiny2_content/icons/0362f949c16fe72358a5c7bb93be3f60.png"
+          ]
+        },
+        {
+          "frames": [
+            "/common/destiny2_content/icons/3c23c0f416928bdfa50f0a1b5a67cdef.png"
+          ]
+        }
+      ],
+      "hasIcon": true
+    }
+  },
+  "bucket": {
+    "description": "造成動能傷害的武器。對未受護盾防護的敵人可以造成極佳效果。",
+    "name": "動能武器",
+    "iconHash": 0,
+    "hasIcon": false
+  },
+  "damage_type": {
+    "description": "造成縈絲傷害。",
+    "name": "縈絲傷害",
+    "icon": "/common/destiny2_content/icons/DestinyDamageTypeDefinition_b2fe51a94f3533f97079dfa0d27a4096.png",
+    "iconHash": 0,
+    "hasIcon": true
+  },
+  "stats": [
+    {
+      "statHash": 1480404414,
+      "value": 0,
+      "displayProperties": {
+        "description": "攻擊力更高，可以讓你的武器傷害高等級敵人。",
+        "name": "傷害",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 1935470627,
+      "value": 0,
+      "displayProperties": {
+        "description": "提升你的力量可增加你的技能對較高等級戰員的傷害。",
+        "name": "力量",
+        "icon": "/common/destiny2_content/icons/717b8b218cc14325a54869bef21d2964.png",
+        "iconHash": 0,
+        "hasIcon": true
+      }
+    },
+    {
+      "statHash": 3555269338,
+      "value": 20,
+      "displayProperties": {
+        "description": "武器的瞄準鏡能將目標放大的倍率。",
+        "name": "瞄準焦距",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 4284893193,
+      "value": 200,
+      "displayProperties": {
+        "description": "這把武器每分鐘能射出的彈數。",
+        "name": "每分鐘發射量",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 3614673599,
+      "value": 72,
+      "displayProperties": {
+        "description": "提高這把武器的爆炸範圍。",
+        "name": "爆炸範圍",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 2523465841,
+      "value": 59,
+      "displayProperties": {
+        "description": "提高這把武器投射彈的速度。",
+        "name": "子彈速度",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 155624089,
+      "value": 42,
+      "displayProperties": {
+        "description": "在你開火時所感受到的後座力高低。",
+        "name": "穩定性",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 3871231066,
+      "value": 5,
+      "displayProperties": {
+        "description": "在重新填裝之前，你可以射出多少發子彈。",
+        "name": "彈匣",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 4188031367,
+      "value": 25,
+      "displayProperties": {
+        "description": "重新填裝這把武器所需的時間。",
+        "name": "填裝速度",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 1931675084,
+      "value": 9,
+      "displayProperties": {
+        "description": "使用此武器造成最後一擊可獲得彈藥進度。主武器可獲得最多進度。重型和特殊武器會為其不使用的彈藥類型獲得額外進度。",
+        "name": "彈藥生成",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 943549884,
+      "value": 20,
+      "displayProperties": {
+        "description": "武器待命和進入瞄準的速度。",
+        "name": "操作性",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 1345609583,
+      "value": 74,
+      "displayProperties": {
+        "description": "武器調整瞄準目標的能力。",
+        "name": "瞄準輔助",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 2715839340,
+      "value": 60,
+      "displayProperties": {
+        "description": "武器發射之後，會朝什麼方向偏移。",
+        "name": "後座力方向",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    },
+    {
+      "statHash": 2714457168,
+      "value": 20,
+      "displayProperties": {
+        "description": "這把武器在空中移動時的精確度與穩定度。",
+        "name": "空運效率",
+        "iconHash": 0,
+        "hasIcon": false
+      }
+    }
+  ],
+  "perk_columns": [
+    {
+      "title": "發射器",
+      "items": [
+        {
+          "hash": 1478423395,
+          "displayProperties": {
+            "description": "此武器已被改善裝備更具爆炸性的彈藥。\n  • 爆炸範圍大幅增加\n  • 操作速度稍微降低\n  • 射彈速度稍微降低",
+            "name": "爆炸性發射",
+            "icon": "/common/destiny2_content/icons/d255c9140cf640cfc820f995d1c1e96a.png",
+            "iconHash": 2661883721,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/d255c9140cf640cfc820f995d1c1e96a.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/caacdaa1d91be200b0aea358ca1f792f.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 1844523823,
+          "displayProperties": {
+            "description": "此武器的投射範圍非常準確穩定。\n  • 穩定性大幅提升\n  • 爆炸範圍擴大\n  • 射彈速度降低",
+            "name": "侷限性發射",
+            "icon": "/common/destiny2_content/icons/0a783b44bf9fc49b4bed0a93dfa21d5d.png",
+            "iconHash": 2900223633,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/0a783b44bf9fc49b4bed0a93dfa21d5d.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/390022831a508eaf6a8af49c719dd6bf.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3809316345,
+          "displayProperties": {
+            "description": "此武器為降低垂直後座力而增加重量。\n  • 大幅控制後座力\n  • 穩定性提升\n  • 操作速度提升",
+            "name": "配衡質量",
+            "icon": "/common/destiny2_content/icons/6fda396e0f2fa3c2eceac79e39f9c44b.png",
+            "iconHash": 3724965315,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/6fda396e0f2fa3c2eceac79e39f9c44b.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/36494e6ea09f3499d0ea1099427b4f8f.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 981914802,
+          "displayProperties": {
+            "description": "此武器的投射槍管是專為提升最高投射彈速而設計。\n  • 射彈速度大幅提升\n  • 穩定性降低\n  • 爆炸範圍稍微縮小",
+            "name": "猛力發射",
+            "icon": "/common/destiny2_content/icons/8bedf618841b334417b8f95c2aa35d57.png",
+            "iconHash": 2728204580,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/8bedf618841b334417b8f95c2aa35d57.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/5cb966d50944b35054ade818b54d3c3e.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 1441682018,
+          "displayProperties": {
+            "description": "此武器的投射槍管非常平穩。\n  • 射彈速度稍微提升\n  • 爆炸範圍稍微增加\n  • 穩定性稍微提升",
+            "name": "線性補償器",
+            "icon": "/common/destiny2_content/icons/5059f4059a4c59d0003f8fedf8987b78.png",
+            "iconHash": 3711068948,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/5059f4059a4c59d0003f8fedf8987b78.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/9772b18831f5afa6fca72bd88aa5659b.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3525010810,
+          "displayProperties": {
+            "description": "此武器的槍管射出的子彈更快，瞄準速度也加快。\n  • 操作速度大幅提升\n  • 射彈速度提升",
+            "name": "快速發射",
+            "icon": "/common/destiny2_content/icons/dfad5d8b00b79c4393943b791a624874.png",
+            "iconHash": 1790966180,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/dfad5d8b00b79c4393943b791a624874.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/35c074aa22d822275e90b5cf5791af02.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3798852852,
+          "displayProperties": {
+            "description": "專為絕佳射擊控制設計的槍管。\n  • 強化後座力方向\n  • 穩定性提升\n  • 操作速度提升\n  • 射彈速度稍微提升",
+            "name": "智慧漂移控制",
+            "icon": "/common/destiny2_content/icons/5c9fe3f49086b4d6cecc3431751edc02.png",
+            "iconHash": 2754870850,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/5c9fe3f49086b4d6cecc3431751edc02.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/80da98f5a19e16dac72f0ccdf2bcade2.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "彈匣",
+      "items": [
+        {
+          "hash": 1087426260,
+          "displayProperties": {
+            "description": "此武器擁有更大的彈匣。\n  • 增加彈匣容量",
+            "name": "附加彈匣",
+            "icon": "/common/destiny2_content/icons/d9f468cce26fe35d9db413e2f8451127.png",
+            "iconHash": 1234812502,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/d9f468cce26fe35d9db413e2f8451127.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/7196b6a2be6b6d4893133a766c54f40e.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 106909392,
+          "displayProperties": {
+            "description": "此武器有多項戰術性改造。\n  • 穩定性稍微提升\n  • 填裝速度提升\n  • 稍微增加彈匣容量",
+            "name": "戰術彈匣",
+            "icon": "/common/destiny2_content/icons/f0e309a267b25279a871d182f8910bcc.png",
+            "iconHash": 3881533958,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/f0e309a267b25279a871d182f8910bcc.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/f1d066a18dcf39aa9d2d0508d7092b7a.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 2420895100,
+          "displayProperties": {
+            "description": "此武器的彈匣容量大幅增加，但填裝速度減慢。\n  • 大幅增加彈匣容量\n  • 填裝速度大幅降低\n  • 提升空中效率",
+            "name": "擴充彈匣",
+            "icon": "/common/destiny2_content/icons/66cfea124e24e73cca1ce6370b44ca7e.png",
+            "iconHash": 2993540238,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/66cfea124e24e73cca1ce6370b44ca7e.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/0ba2c2d248859813e88d4ded10b9bfbd.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 1431678320,
+          "displayProperties": {
+            "description": "彈匣快要清空時，重新填裝速度會加快。",
+            "name": "合金彈匣",
+            "icon": "/common/destiny2_content/icons/069170916c98748b7b3e33b80bd7d689.png",
+            "iconHash": 4023809834,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/069170916c98748b7b3e33b80bd7d689.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/495f8dad9036b1ebefc99b0bd1b99b21.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3230963543,
+          "displayProperties": {
+            "description": "專為最快重新填裝速度而設計。\n  • 穩定性稍微提升\n  • 填裝速度大幅提升",
+            "name": "加寬彈匣井",
+            "icon": "/common/destiny2_content/icons/f95e67e4ff37466505d66d3fa1030782.png",
+            "iconHash": 999123425,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/f95e67e4ff37466505d66d3fa1030782.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/fede3249e5521fe78e0c5180ac631785.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 2822142346,
+          "displayProperties": {
+            "description": "此武器的投射彈特別輕盈及快速。\n  • 射彈速度提升\n  • 填裝速度提升",
+            "name": "高速彈藥",
+            "icon": "/common/destiny2_content/icons/2a2b757cd73305126990cd19ad011a2c.png",
+            "iconHash": 2573640781,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/2a2b757cd73305126990cd19ad011a2c.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/738b44f0f9bff37b024adec2e4d30991.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3492396210,
+          "displayProperties": {
+            "description": "此武器的投射彈速度快且可控制爆炸時機。\n  • 射彈速度提升\n  • 穩定性大幅提升\n  • 爆炸範圍縮小",
+            "name": "內爆彈藥",
+            "icon": "/common/destiny2_content/icons/3ec484f0a65df7da9bbc5582c708574b.png",
+            "iconHash": 1424961075,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/3ec484f0a65df7da9bbc5582c708574b.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/066c55010b7ab24535fa934b8191fe64.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 1380253176,
+          "displayProperties": {
+            "description": "此武器的投射彈體積較大，且射速更快。\n  • 爆炸範圍擴大\n  • 射彈速度稍微提升\n  • 減少彈匣容量",
+            "name": "高爆大砲",
+            "icon": "/common/destiny2_content/icons/1e81b08badb2fa8ce16e9df925294f45.png",
+            "iconHash": 1930371681,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/1e81b08badb2fa8ce16e9df925294f45.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/9e0a6fbd48c0469ffdc2fde405a19866.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "特長一",
+      "items": [
+        {
+          "hash": 2859149211,
+          "displayProperties": {
+            "description": "以此武器使出最後一擊會獲得射彈追蹤並加快填裝速度。進一步造成傷害會延長持續時間。",
+            "name": "信標彈",
+            "icon": "/common/destiny2_content/icons/53b269a1760611b75170abde8ff1032c.png",
+            "iconHash": 2859149211,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/53b269a1760611b75170abde8ff1032c.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/fcc4eb033291022d6971c47e6f788a7b.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3418782618,
+          "displayProperties": {
+            "description": "此武器的彈匣清空時，會根據擊中的次數從備彈中補充彈藥。",
+            "name": "倒流子彈",
+            "icon": "/common/destiny2_content/icons/a201fd61905b802867b677cf927e6e04.png",
+            "iconHash": 3418782618,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/a201fd61905b802867b677cf927e6e04.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/a1edfef64d3f9192c92f7b433cff6200.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3713215006,
+          "displayProperties": {
+            "description": "擊敗目標後填裝彈藥，會為能量最低的技能補充能量。",
+            "name": "已回收能量",
+            "icon": "/common/destiny2_content/icons/c42c7a489769ae6f2d7f84be17c5732b.png",
+            "iconHash": 3713215006,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/c42c7a489769ae6f2d7f84be17c5732b.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/030e2ca97a007f83fd09234e82087fb6.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 831391274,
+          "displayProperties": {
+            "description": "以此武器使出精確最後一擊或迅速擊敗目標，會在目標的位置生成一條線蟲。",
+            "name": "幼雛",
+            "icon": "/common/destiny2_content/icons/2f7e898e2231900ac968ffb2080fc02b.png",
+            "iconHash": 831391274,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/2f7e898e2231900ac968ffb2080fc02b.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/0c8bf6d780debe5477737ec2dbb939e3.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 1583705720,
+          "displayProperties": {
+            "description": "擊中三名分散開來的目標能提高武器操作性、穩定性、填裝和射程，並持續好一段時間。",
+            "name": "全方位數值",
+            "icon": "/common/destiny2_content/icons/8aadd7fd25c2b1e9f3fc7f4411a97ea4.png",
+            "iconHash": 1583705720,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/8aadd7fd25c2b1e9f3fc7f4411a97ea4.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/1abcbcef0de6b6b5228ab0b67a6dea51.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3987942396,
+          "displayProperties": {
+            "description": "取出此武器前以其他兩把武器造成傷害，會以儲備彈藥填充此武器。",
+            "name": "羨慕軍火庫",
+            "icon": "/common/destiny2_content/icons/234bcd9dc9f5e3ec850a8eac748afbde.png",
+            "iconHash": 3987942396,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/234bcd9dc9f5e3ec850a8eac748afbde.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/60743865172b21fd14ff881feac8dbed.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        }
+      ]
+    },
+    {
+      "title": "特長二",
+      "items": [
+        {
+          "hash": 3078487919,
+          "displayProperties": {
+            "description": "在短時間內使用所有已裝備的武器造成傷害來賦予此武器傷害加成。",
+            "name": "誘餌切換",
+            "icon": "/common/destiny2_content/icons/bc91e95edfbc9163dd88339a93b66913.png",
+            "iconHash": 3078487919,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/bc91e95edfbc9163dd88339a93b66913.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/24cc23568e9fe77ac6fe013815dad051.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 2396489472,
+          "displayProperties": {
+            "description": "每次使用這把武器打出最後一擊都可引發元素傷害爆炸。",
+            "name": "連鎖反應",
+            "icon": "/common/destiny2_content/icons/d17a60978288581d13a4aab6b9fc2b0e.png",
+            "iconHash": 2396489472,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/d17a60978288581d13a4aab6b9fc2b0e.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/1442eda62605cdc92b3bed59d769fc85.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 923806249,
+          "displayProperties": {
+            "description": "施展職業技能會讓此武器在命中時將目標切割，持續時間較短，最多可達目標數量上限。",
+            "name": "切割",
+            "icon": "/common/destiny2_content/icons/5366f0752a2679e279672f07e1117a47.png",
+            "iconHash": 923806249,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/5366f0752a2679e279672f07e1117a47.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/07547f631a9e09a5428391a6e2664865.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 1089671869,
+          "displayProperties": {
+            "description": "造成獨特元素傷害會賦予此武器傷害加成的疊加。若是動能武器，此加成會提升。",
+            "name": "元素珩磨",
+            "icon": "/common/destiny2_content/icons/ac0323ff44f720a8db7ae9f4dee59af4.png",
+            "iconHash": 1089671869,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/ac0323ff44f720a8db7ae9f4dee59af4.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/39a42fca4ec6a4296780c7a655f60032.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 3081867624,
+          "displayProperties": {
+            "description": "以任何武器擊殺將短暫提高此武器的傷害。",
+            "name": "武器大師",
+            "icon": "/common/destiny2_content/icons/fce1ea2064814689d7ca08a2acdb1d23.png",
+            "iconHash": 524698225,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/fce1ea2064814689d7ca08a2acdb1d23.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/c6bf200b06f9481680248701a1cb57c4.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        },
+        {
+          "hash": 4049631843,
+          "displayProperties": {
+            "description": "擊中三名分散開來的目標能提高傷害並持續一段時間。",
+            "name": "我為人人",
+            "icon": "/common/destiny2_content/icons/b1bce269c3cd21393131b4f5cffae692.png",
+            "iconHash": 4049631843,
+            "iconSequences": [
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/b1bce269c3cd21393131b4f5cffae692.png"
+                ]
+              },
+              {
+                "frames": [
+                  "/common/destiny2_content/icons/95574a24e848908d6132efd63573a972.png"
+                ]
+              }
+            ],
+            "hasIcon": true
+          }
+        }
+      ]
+    }
+  ],
+  "origin_traits": [
+    {
+      "hash": 3454102905,
+      "displayProperties": {
+        "description": "對勇士、小頭目或頭目戰員造成持續傷害會使他們筋疲力盡，並提升此武器的操作性和填裝速度。\n\n精疲力盡的目標輸出傷害降低。",
+        "name": "問題剋星",
+        "icon": "/common/destiny2_content/icons/4ffd402a283074e0b635f7b1d963b331.png",
+        "iconHash": 3454102905,
+        "iconSequences": [
+          {
+            "frames": [
+              "/common/destiny2_content/icons/4ffd402a283074e0b635f7b1d963b331.png"
+            ]
+          },
+          {
+            "frames": [
+              "/common/destiny2_content/icons/e1ffd9b36fe7e409d6266a5a956a60cb.png"
+            ]
+          }
+        ],
+        "hasIcon": true
+      }
+    },
+    {
+      "hash": 3846229553,
+      "displayProperties": {
+        "description": "使用職業技能後，以此武器造成技能最後一擊會提升你的傷害抗性。",
+        "name": "先鋒決心",
+        "icon": "/common/destiny2_content/icons/0eac4566f9f8eb2179d2734e886f958e.png",
+        "iconHash": 3846229553,
+        "iconSequences": [
+          {
+            "frames": [
+              "/common/destiny2_content/icons/0eac4566f9f8eb2179d2734e886f958e.png"
+            ]
+          },
+          {
+            "frames": [
+              "/common/destiny2_content/icons/f232fcb06a2498230bc4ccebe5c75b50.png"
+            ]
+          }
+        ],
+        "hasIcon": true
+      }
+    }
+  ],
+  "collectible": {
+    "sourceString": "來源：巔峰行動",
+    "hash": 2334049435
+  },
+  "versions": [
+    {
+      "hash": 42435996,
+      "sourceString": "來源：巔峰行動"
+    },
+    {
+      "hash": 1715391576,
+      "sourceString": ""
+    },
+    {
+      "hash": 3285784871,
+      "sourceString": ""
+    }
+  ]
+}

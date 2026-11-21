@@ -63,6 +63,7 @@ class DeliveryFailureTests(unittest.IsolatedAsyncioTestCase):
         for command, query_name, render_name in (
             (discord_bot.catalysts, "query_catalysts", "render_catalyst_cards"),
             (discord_bot.forging, "query_patterns", "render_pattern_cards"),
+            (discord_bot.weapons, "query_weapons", "render_weapon_cards"),
         ):
             created, streams = [], []
 

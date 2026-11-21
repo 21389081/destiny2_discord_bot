@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="zh-Hant">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'" />
+    <title>{{weapon_name}}｜武器資料</title>
+    <style>{{styles}}</style>
+  </head>
+  <body>
+    <main class="card weapon-card">
+      <header class="heading">
+        <div class="weapon-identity">
+          <div class="weapon-avatar">{{weapon_icon}}</div>
+          <div>
+            <h1>{{weapon_name}}</h1>
+            <p class="english-name">{{english_name}}</p>
+            <p class="acquisition-source"><span>取得來源</span>{{source}}</p>
+          </div>
+        </div>
+        <p class="weapon-kind">{{rarity}}<span>／</span>{{weapon_type}}</p>
+      </header>
+      <div class="classification">{{classification}}</div>
+      <section class="version-section" aria-label="武器版本">
+        <div class="version-list">{{versions}}</div>
+      </section>
+      <section class="weapon-overview" aria-label="武器框架與射擊資訊">
+        <div class="weapon-summary">
+          <div class="frame-title">{{frame_icon}}<h2>{{frame_name}}</h2></div>
+          <p class="frame-description">{{frame_description}}</p>
+          <p class="flavor-text">{{flavor_text}}</p>
+        </div>
+        <dl class="quick-stats">{{quick_stats}}</dl>
+      </section>
+      <section class="base-stats" aria-label="基礎數值">
+        <div class="section-heading small-heading"><h2>基礎數值</h2></div>
+        <div class="stat-grid">{{stats}}</div>
+      </section>
+      <section class="perk-section" aria-label="完整特長池">
+        <div class="section-heading"><h2>特長池</h2><p>PERK POOL</p></div>
+        <div class="perk-columns">{{perk_columns}}</div>
+      </section>
+    </main>
+  </body>
+</html>

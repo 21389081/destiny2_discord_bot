@@ -1,5 +1,6 @@
 """Normalized card data; raw Bungie JSON retains its original field names."""
 
+from datetime import datetime
 from typing import Any, NotRequired, TypedDict
 
 type JsonObject = dict[str, Any]
@@ -39,4 +40,87 @@ class PatternRecord(TypedDict):
     original_category: NotRequired[str]
 
 
-type CardRecord = CatalystRecord | PatternRecord
+class WeaponPerk(TypedDict):
+    perk_hash: int
+    name: str
+    description: str
+    icon_path: str | None
+
+
+class WeaponPerkColumn(TypedDict):
+    name: str
+    perks: list[WeaponPerk]
+    known: bool
+
+
+class WeaponStat(TypedDict):
+    stat_hash: int
+    name: str
+    value: int | None
+    maximum: int | None
+
+
+class WeaponChoice(TypedDict):
+    weapon_hash: int
+    name: str
+    weapon_type: str
+    source: str
+    query: str
+
+
+class WeaponVersion(TypedDict):
+    version_number: int
+    weapon_hash: int
+    source: str
+
+
+class WeaponRecord(TypedDict):
+    weapon_hash: int
+    name: str
+    english_name: str | None
+    weapon_type: str
+    rarity: str
+    source: str
+    icon_path: str | None
+    version_number: int
+    versions: list[WeaponVersion]
+    slot: str
+    damage_type: str
+    damage_icon_path: str | None
+    ammo_type: str
+    ammo_icon_path: str | None
+    frame: WeaponPerk | None
+    flavor_text: str
+    stats: list[WeaponStat]
+    quick_stats: list[WeaponStat]
+    perk_columns: list[WeaponPerkColumn]
+    image_paths: list[str]
+
+
+class WeeklyActivity(TypedDict):
+    milestone_hash: int
+    activity_hashes: list[int]
+    name: str
+    description: str
+    category: str
+    section: str
+    variants: list[str]
+    challenges: list[str]
+    modifiers: list[str]
+    start_date: datetime | None
+    end_date: datetime | None
+    max_players: int | None
+    icon_path: str | None
+    image_path: str | None
+    image_paths: list[str]
+
+
+class WeeklyReport(TypedDict):
+    fetched_at: datetime
+    start_date: datetime | None
+    end_date: datetime | None
+    activities: list[WeeklyActivity]
+    notices: list[str]
+
+
+type CardRecord = CatalystRecord | PatternRecord | WeaponRecord | WeeklyActivity

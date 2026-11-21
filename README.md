@@ -1,13 +1,21 @@
 # Destiny 2 Discord Bot
 
-提供繁體中文的 `/鍛造`、`/催化` 圖片查詢。用戶輸入完整 Bungie 名稱，程式讀取公開 Bungie API 資料，結合同版本繁中 Manifest，填入 HTML 模板，再以 Chromium 產生 PNG 回覆 Discord。
+提供繁體中文的 `/鍛造`、`/催化` 玩家進度、`/武器` 資料卡與 `/週報` 公開活動查詢。程式讀取公開 Bungie API，結合同版本繁中 Manifest，填入 HTML 模板，再以 Chromium 產生 PNG 回覆 Discord。
 
 ## 目前進度
 
 - `/催化`：依動能、能量、威能分類，公開回覆最多三張進度圖片。
 - `/鍛造`：依掠奪任務、DLC／賽季與異域任務彙總分類，公開回覆最多四張樣式圖片。
-- 兩個指令全域註冊，限已加入的伺服器使用。鍛造與催化各有每人 15 秒冷卻。
+- `/武器`：輸入官方繁中武器名稱即公開回覆一張武器資料卡，包含武器圖標、版本清單、分類、框架、數值與特長池。
+- `/週報`：不需參數，查詢 Bungie 本週公開里程碑，以官方活動場景圖呈現輪換副本、限時活動、每週挑戰及其他公開內容。
+- 四個指令全域註冊，限已加入的伺服器使用，各有獨立的每人 15 秒冷卻。
 - 已完成應用套件拆分、共用查詢與製圖流程、圖示快取容錯及回歸測試。
+
+| 指令 | 輸入 | 資料範圍 |
+| --- | --- | --- |
+| `/催化`、`/鍛造` | 完整 Bungie 名稱，例如 `守護者#1234` | 指定帳號的公開進度與完整官方目錄 |
+| `/武器` | 繁中名稱、`名稱 Hash` 或 Hash | 所選版本的官方靜態資料，不查玩家 |
+| `/週報` | 無參數 | 本次公開里程碑回應，不查玩家 |
 
 ## 安裝與設定
 
@@ -62,13 +70,39 @@ python -X utf8 -m destiny_bot
 python -X utf8 scripts/discord_bot.py
 ```
 
-bot 安裝需包含 `bot` 與 `applications.commands` scopes；不需要 Message Content、Server Members 或 Presence 等特權 intents。啟動時同步兩個全域指令。`DISCORD_GUILD_ID` 有設定時，只在全域同步成功後移除該舊伺服器中已遷移或停用的既有斜線指令；其他名稱與類型會保留。
+bot 安裝需包含 `bot` 與 `applications.commands` scopes；不需要 Message Content、Server Members 或 Presence 等特權 intents。啟動時同步四個全域指令。`DISCORD_GUILD_ID` 有設定時，只在全域同步成功後移除該舊伺服器中已遷移或停用的既有斜線指令；其他名稱與類型會保留。
 
 輸入 `/催化` 或 `/鍛造`，在「用戶名稱」填入 `守護者#1234`。程式會選擇 Cross Save 主要平台；多個未啟用 Cross Save 的帳號無法唯一選定時會回報說明。查詢結果為公開圖片，頻道內的人可查看。停止本機程式後 bot 也會離線。
 
+輸入 `/武器`，在「武器名稱」直接輸入 `薄荷逆行` 即可，不必提供 Hash。
+同名多版本時優先顯示有官方取得來源的版本；同一來源狀態以 Hash 升冪維持清單順序。
+圖片會列出 `#版本1 Hash 42435996`、`#版本2 Hash …`，並標示目前顯示的版本。
+版本編號是這份清單的識別，不代表官方發行先後，也不表示目前可掉落。
+
+需要指定版本時，可在同一欄輸入 `薄荷逆行 1715391576`；會同時核對完整名稱與 Hash，
+不相符時回報錯誤。仍支援單獨輸入 Hash。名稱完全相符優先於部分相符；部分相符若涉及
+多把不同名稱的武器，需輸入更完整的名稱。不同版本的特長池不會混合。
+自動完成按名稱去重，普通名稱建議仍以名稱查詢，只有明確輸入名稱與 Hash 才指定該版本。
+此指令不需要 Bungie 玩家名稱，也不讀取玩家帳號。自動完成僅提供本機目錄建議，
+實際查詢仍會核對線上 Manifest 版本。
+
+特長池會排除空插槽與非武器特長；若官方可重用集合只有空佔位項，仍保留同一插槽明確指定的固定本源特長。
+缺少隨機集合時會維持「未完整提供」，不以初始特長補成完整池。選版依據與歷史調查見
+[同名版本差異](docs/found-verdict-versions.md) 與 [發行標記研究](docs/weapon-release-order-research.md)；
+研究中的發行數字推定尚未用於目前的預設選版排序。
+
 ## 資料與圖片行為
 
-- 每張圖寬 1440px、每列四把武器，保留完整卡片。催化分類為空時不產生圖片；鍛造依分類標題與卡片列數平衡最多四張圖片，續圖保留分類標題。
+輸入 `/週報` 即公開回覆當週活動圖片，不需要玩家名稱或 OAuth。資料只取自
+`Destiny2/Milestones/` 本次回傳的清單；API 未提及的地城、鋼鐵旗幟（鐵騎）等內容先不顯示，
+不使用固定輪換表補齊，也不把未列出解讀成未開放。名稱與官方場景圖由相同版本的繁中 Manifest
+按 Hash 查找。日期顯示台灣時間，過期、尚未開始或格式異常的時間區間不會列為本週活動。
+只有本次啟用的官方「每週掠奪任務挑戰／每週地城挑戰」列入輪換；其他每週目標另行顯示。
+若本次回傳的挑戰或調整項目缺少定義，圖片保留 Hash 與「未提供」，不視為沒有該項內容。
+活動會完整分頁，最多十張附件；超過限制會明確回報錯誤。
+詳見 [卡片資料規則](docs/card-data-rules.md#週報與公開活動)。
+
+- 每張圖寬 1440px。催化與鍛造每列四把武器；武器詳情維持五欄特長池，圖標放在名稱旁，並列出各版本 Hash。催化分類為空時不產生圖片；鍛造依分類標題與卡片列數平衡最多四張圖片，續圖保留分類標題。
 - 樣式已取得代表鍛造樣式解鎖，與武器本體持有狀態不同。催化顯示公開目標進度，不據此推論催化劑取得狀態。
 - 缺少、受限或矛盾資料保留為未知，與真實零值分開。原始數值超過需求時仍保留，進度條最高 100%。催化的「插入催化劑」原始值嚴格大於 1 才顯示綠框。
 - 每次互動使用獨立暫存目錄。成功、製圖失敗、取消、超過附件限制或上傳失敗後都會清理玩家 HTML／PNG。
@@ -89,19 +123,56 @@ src/destiny_bot/
   manifest.py            # 版本核對、唯讀 SQLite、signed Hash 查找
   catalysts.py           # 催化目錄與玩家進度
   patterns.py            # 鍛造目錄、分類、解鎖與進度
+  weapons.py             # 武器名稱／Hash、版本選擇與官方特長池
+  weekly.py              # 公開里程碑、當週區間、輪換與活動分類
   rendering/
     browser.py           # 有界 Chromium 製圖與損壞圖示占位
     icons.py             # 官方圖示下載、上限與原子快取
     templates.py         # 模板替換與共用 CSS 內嵌
     catalyst_card.py      # 催化 HTML 與分類分頁
     pattern_card.py       # 鍛造 HTML 與高度平衡分頁
-scripts/                  # 相容啟動入口
-templates/                # 兩份 HTML 與共用 card.css
-assets/                   # 已核對的催化紀錄→武器 Hash 快照
+    weapon_card.py        # 已確認武器詳情模板的資料填入
+    weekly_card.py        # 週報場景圖、活動摘要與完整分頁
+scripts/                  # 相容啟動入口與固定範例設計預覽
+templates/                # 四份 HTML、共用 card.css 與武器／週報專用 CSS
+assets/                   # 已核對的催化映射與武器設計範例（正式查詢不使用範例）
 tests/                    # 離線回歸與選擇性 Chromium 測試
 ```
 
 ## 開發與驗證
+
+### 武器資料卡設計預覽
+
+`templates/weapon-card.html` 與 `weapon-card.css` 已供 `/武器` 使用；以下工具可另行重現固定範例。
+`assets/weapon-preview.json` 固定使用薄荷逆行（Hash `42435996`）的官方繁中 Manifest
+資料，保留來源與版本；同名其他版本的特長不會混入。
+取得來源顯示於武器名稱下方，官方武器圖標放在名稱旁；不再下載或顯示武器全圖。
+分類下方列出版本編號與 Hash，彈藥分類使用 Bungie 官方圖示。
+特長池依序顯示發射器、彈匣、特長一、特長二與本源特長五欄，不另列 footer 或備註。
+
+```powershell
+# 首次下載官方武器圖標與特長圖示，先核對線上 Manifest 版本。
+python -B -X utf8 scripts/preview_weapon_card.py --download-assets
+# 之後可離線調整版型並重新產圖。
+python -B -X utf8 scripts/preview_weapon_card.py
+```
+
+輸出為 `output/weapon-preview/mint-retrograde.html` 與同名 PNG。HTML 的圖片與樣式均內嵌，
+Chromium 製圖時封鎖網路；缺少或損壞圖片會顯示占位。此稿顯示一般版特長，未提供官方組合
+使用率，收藏品來源文字也不代表目前掉落狀態。這是固定範例的製圖工具，並非武器搜尋實作。
+
+### 即時週報預覽
+
+```powershell
+python -B -X utf8 scripts/preview_weekly_card.py
+```
+
+此工具以既有 API Key 查詢目前的公開里程碑，輸出 `output/weekly-preview/weekly-1.html`、
+同名 PNG 與必要續頁，不傳送 Discord 訊息。週報採獨立的 1440px 圖文版型，
+重點活動以雙欄場景圖呈現，其餘公開里程碑使用縮圖摘要；內容不會因分頁而遺失。
+活動圖片上限 5 MB，使用不帶憑證的官方靜態下載、原子快取與損壞圖片占位。
+
+### 回歸測試
 
 ```powershell
 python -m pip install -e '.[dev]'
@@ -110,7 +181,7 @@ python -m ruff format --check src scripts tests
 python -B -X utf8 -m unittest discover -s tests -v
 ```
 
-預設測試使用合成資料，不需要金鑰、不發送 HTTP 或 Discord 訊息；兩項實際瀏覽器測試預設略過。安裝 Chromium 後可一併執行：
+預設測試使用合成資料，不需要金鑰、不發送 HTTP 或 Discord 訊息；實際瀏覽器測試預設略過。安裝 Chromium 後可一併執行：
 
 ```powershell
 $env:DESTINY_RENDER_TESTS = '1'
@@ -118,6 +189,7 @@ python -B -X utf8 -m unittest discover -s tests -v
 Remove-Item Env:DESTINY_RENDER_TESTS
 ```
 
-實際產圖測試核對兩種卡片的損壞圖示占位、PNG 寬度與三／四張分頁。其他測試包含公開附件、暫存清理、資料隱私、Manifest 版本、帳號選擇、分類與進度未知語義。
+實際產圖測試核對四種卡片的損壞圖示占位、武器圖標與活動場景圖容錯、PNG 寬度、三／四張進度卡分頁及週報長文字／續頁。其他測試包含公開附件、暫存清理、資料隱私、Manifest 版本、帳號選擇、來源優先選版、名稱與 Hash 核對、完整版本清單與特長池、分類與進度未知語義，以及週報過期區間與靜態挑戰不代表當週啟用。
 
-本次重構的測試、圖片比對及線上查詢結果見 [重構驗證紀錄](docs/refactor-validation.md)。
+先前進度卡重構的測試、圖片比對及線上查詢結果見 [重構驗證紀錄](docs/refactor-validation.md)。
+武器與週報的新增驗證以本次 PR 的測試結果為準。

@@ -1,5 +1,6 @@
 """Global guild-only Discord commands and isolated image delivery."""
 
+import asyncio
 import logging
 from collections.abc import Awaitable, Callable, Sequence
 from contextlib import ExitStack, closing
@@ -17,6 +18,10 @@ from .models import CardRecord
 from .patterns import query_patterns
 from .rendering.catalyst_card import render_catalyst_cards
 from .rendering.pattern_card import render_pattern_cards
+from .rendering.weapon_card import render_weapon_cards
+from .rendering.weekly_card import render_weekly_cards
+from .weapons import parse_weapon_name, query_weapons, weapon_choices
+from .weekly import query_weekly
 
 logger = logging.getLogger(__name__)
 
@@ -37,6 +42,8 @@ class DestinyBot(discord.Client):
         )
         self.tree.add_command(catalysts)
         self.tree.add_command(forging)
+        self.tree.add_command(weapons)
+        self.tree.add_command(weekly)
 
     async def setup_hook(self) -> None:
         # Register globally before removing the previous guild-only versions.
@@ -63,7 +70,9 @@ class DestinyBot(discord.Client):
                 logger.info("已清除舊測試伺服器的 %s 個同名專用指令", removed)
 
     async def on_ready(self) -> None:
-        logger.info("已登入 Discord：%s；所有已加入的伺服器可使用 /鍛造 或 /催化", self.user)
+        logger.info(
+            "已登入 Discord：%s；所有已加入的伺服器可使用 /鍛造、/催化、/武器、/週報", self.user
+        )
 
 
 async def deliver_cards[Record: CardRecord](
@@ -73,23 +82,42 @@ async def deliver_cards[Record: CardRecord](
     render: Callable[[str, Sequence[Record], str], Awaitable[list[Path]]],
     prefix: str,
     label: str,
+    *,
+    validate: Callable[[str], object] = parse_bungie_name,
 ) -> None:
     """Share delivery while retaining separate command definitions and cooldowns."""
     try:
-        parse_bungie_name(player)
+        validate(player)
     except QueryError as exc:
         await interaction.response.send_message(str(exc), ephemeral=True)
         return
+    await deliver_images(
+        interaction,
+        lambda api_key: query(player, api_key),
+        lambda records, directory: render(player.strip(), records, directory),
+        prefix,
+        label,
+    )
+
+
+async def deliver_images[Payload](
+    interaction: discord.Interaction,
+    query: Callable[[str], Awaitable[Payload]],
+    render: Callable[[Payload, str], Awaitable[list[Path]]],
+    prefix: str,
+    label: str,
+) -> None:
+    """Keep each command's files alive until its public upload has finished."""
     await interaction.response.defer(thinking=True, ephemeral=False)
     try:
         try:
             api_key = load_api_key()
         except ValueError as exc:
             raise QueryError("尚未設定 BUNGIE_API_KEY，請聯絡管理者。") from exc
-        records = await query(player, api_key)
+        records = await query(api_key)
         # Each interaction owns its files until Discord has consumed the upload.
         with TemporaryDirectory(prefix=f"destiny-{prefix}-") as temporary:
-            paths = await render(player.strip(), records, temporary)
+            paths = await render(records, temporary)
             if any(path.stat().st_size > interaction.filesize_limit for path in paths):
                 raise QueryError(f"{label}圖片超過此 Discord 互動的附件大小限制，請聯絡管理者。")
             with ExitStack() as files:
@@ -145,6 +173,54 @@ async def forging(interaction: discord.Interaction, player: str) -> None:
 
 
 forging.error(command_error)
+
+
+@app_commands.command(name="武器", description="依武器名稱查詢官方資料、框架與特長池")
+@app_commands.rename(weapon_name="武器名稱")
+@app_commands.describe(weapon_name="輸入武器名稱直接查詢；指定版本可輸入「名稱 Hash」")
+@app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
+async def weapons(interaction: discord.Interaction, weapon_name: str) -> None:
+    await deliver_cards(
+        interaction,
+        weapon_name,
+        query_weapons,
+        render_weapon_cards,
+        "weapon",
+        "武器",
+        validate=parse_weapon_name,
+    )
+
+
+@weapons.autocomplete("weapon_name")
+async def weapon_autocomplete(
+    interaction: discord.Interaction, current: str
+) -> list[app_commands.Choice[str]]:
+    if not current.strip():
+        return []
+    try:
+        async with asyncio.timeout(2.5):
+            choices = await asyncio.to_thread(weapon_choices, current)
+        return [
+            app_commands.Choice(
+                name=f"{choice['name'][:45]}｜{choice['source'].removeprefix('來源：')[:22]}｜{choice['weapon_hash']}",
+                value=choice["query"],
+            )
+            for choice in choices[:25]
+        ]
+    except QueryError, TimeoutError:
+        return []
+
+
+weapons.error(command_error)
+
+
+@app_commands.command(name="週報", description="查看 Bungie 本週公開活動、輪換副本與每週挑戰")
+@app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
+async def weekly(interaction: discord.Interaction) -> None:
+    await deliver_images(interaction, query_weekly, render_weekly_cards, "weekly", "週報")
+
+
+weekly.error(command_error)
 
 
 def main() -> int:

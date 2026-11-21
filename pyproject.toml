@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "destiny2-discord-bot"
 version = "0.1.0"
-description = "Traditional Chinese Destiny 2 catalyst and weapon pattern cards for Discord"
+description = "Traditional Chinese Destiny 2 catalyst, pattern, weapon and weekly activity cards for Discord"
 requires-python = ">=3.14"
 dependencies = [
     "discord.py==2.7.1",
