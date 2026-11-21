@@ -29,7 +29,9 @@ class GlobalCommandTests(unittest.IsolatedAsyncioTestCase):
     async def test_registration_is_global_and_server_only(self):
         bot = discord_bot.DestinyBot(1234)
         try:
-            self.assertEqual({c.name for c in bot.tree.get_commands()}, {"催化", "鍛造"})
+            self.assertEqual(
+                {c.name for c in bot.tree.get_commands()}, {"催化", "鍛造", "武器", "週報"}
+            )
             self.assertEqual(bot.tree.get_commands(guild=discord.Object(id=1234)), [])
             self.assertEqual(bot.tree.allowed_contexts.to_array(), [0])
             self.assertEqual(bot.tree.allowed_installs.to_array(), [0])

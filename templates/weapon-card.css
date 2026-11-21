@@ -1,0 +1,77 @@
+/* Weapon detail card; also used by the fixed offline preview. */
+:root {
+  color-scheme: dark;
+  --background: #101924;
+  --text: #eef2f5;
+  --muted: #91a6b9;
+  --gold: #d8b76e;
+  --line: #ffffff12;
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: #0c131d; color: var(--text); }
+body { font-family: "Microsoft JhengHei", "Noto Sans TC", sans-serif; }
+p, h1, h2, h3, dl, dd { margin: 0; }
+.weapon-card {
+  width: 1440px;
+  padding: 36px 42px 40px;
+  border-top: 5px solid var(--gold);
+  background: radial-gradient(ellipse 1000px 700px at 100% 0%, #25384b, transparent), var(--background);
+}
+.heading { display: flex; justify-content: space-between; align-items: center; gap: 32px; }
+.weapon-identity { display: flex; align-items: center; gap: 24px; min-width: 0; }
+.weapon-identity > div:last-child { min-width: 0; }
+.weapon-avatar { display: grid; place-items: center; flex: 0 0 88px; width: 88px; height: 88px; border: 1px solid #d8b76e66; border-radius: 3px; background: #1a2736; overflow: hidden; }
+.weapon-icon { display: block; width: 100%; height: 100%; object-fit: contain; }
+h1 { font-size: 38px; font-weight: 600; line-height: 1.4; letter-spacing: 3px; overflow-wrap: anywhere; }
+.english-name { margin-top: 3px; font: 13px/1.5 Arial, sans-serif; letter-spacing: 3px; color: var(--muted); }
+.english-name:empty { display: none; }
+.acquisition-source { margin-top: 10px; color: #d8c79f; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
+.acquisition-source > span { margin-right: 16px; color: var(--muted); font-size: 13px; }
+.weapon-kind { flex-shrink: 0; font-size: 17px; color: #d6be8b; letter-spacing: 2px; }
+.weapon-kind span { margin: 0 14px; color: #657585; }
+.classification { display: flex; align-items: center; gap: 24px; margin-top: 24px; color: #b8c7d2; font-size: 15px; }
+.classification > span { display: inline-flex; align-items: center; gap: 8px; }
+.classification > span + span { border-left: 1px solid #ffffff20; padding-left: 24px; }
+.damage-icon, .ammo-icon { width: 22px; height: 22px; object-fit: contain; }
+.version-section { margin-top: 26px; }
+.version-list { display: flex; flex-wrap: wrap; column-gap: 36px; row-gap: 12px; }
+.weapon-version { display: flex; align-items: baseline; gap: 12px; padding-bottom: 9px; color: #8fa5b8; border-bottom: 1px solid transparent; }
+.weapon-version.selected { color: var(--gold); border-bottom-color: #d8b76e88; }
+.version-label { font-size: 14px; }
+.version-hash { font: 12px/1.6 Arial, sans-serif; letter-spacing: 0.5px; }
+.weapon-overview { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 80px; align-items: center; margin-top: 28px; padding-top: 26px; border-top: 1px solid var(--line); }
+.weapon-summary { min-width: 0; }
+.frame-title { display: flex; align-items: center; gap: 15px; }
+.frame-title h2 { font-size: 21px; font-weight: 500; letter-spacing: 1px; color: #e2cb98; }
+.round-icon { display: inline-grid; place-items: center; border: 1px solid #cbd4dd5c; border-radius: 50%; width: 36px; height: 36px; flex: 0 0 auto; }
+.round-icon img { width: 28px; height: 28px; object-fit: contain; }
+.frame-title .round-icon { width: 46px; height: 46px; border-color: #d8b76e66; }
+.frame-title .round-icon img { width: 36px; height: 36px; }
+.frame-description { color: #b7c7d4; font-size: 15px; line-height: 1.9; margin-top: 17px; }
+.flavor-text { margin-top: 13px; font-size: 13px; color: #8399ac; line-height: 1.7; }
+.quick-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 24px 48px; }
+.quick-stats > div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.quick-stats dt { font-size: 13px; color: var(--muted); }
+.quick-stats dd { font: 20px/1.2 Arial, sans-serif; color: #dce5ed; }
+.section-heading { display: flex; align-items: baseline; justify-content: space-between; gap: 20px; padding-bottom: 14px; border-bottom: 1px solid #d8b76e55; }
+.section-heading h2 { font-size: 24px; font-weight: 500; letter-spacing: 3px; }
+.section-heading p { color: var(--muted); font: 12px/1.5 Arial, "Microsoft JhengHei", sans-serif; letter-spacing: 2px; }
+.small-heading { border-bottom: 0; padding-bottom: 0; }
+.small-heading h2 { font-size: 17px; letter-spacing: 2px; color: #d4dee7; }
+.base-stats { margin-top: 30px; padding-top: 26px; border-top: 1px solid var(--line); }
+.stat-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 19px 54px; margin-top: 24px; }
+.stat { display: grid; grid-template-columns: 72px 1fr 26px; align-items: center; gap: 14px; }
+.stat-label { color: #a8bdce; font-size: 14px; }
+.stat-value { text-align: right; font: 15px Arial, sans-serif; }
+.stat-track { height: 4px; background: #ffffff12; }
+.stat-track i { display: block; height: 100%; background: #c5b07e; }
+.perk-section { margin-top: 43px; }
+.perk-columns { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 32px; margin-top: 25px; }
+.perk-column h3 { display: flex; justify-content: space-between; align-items: baseline; padding-bottom: 14px; border-bottom: 1px solid var(--line); font-size: 16px; font-weight: 400; color: #cdb786; letter-spacing: 2px; }
+.perk-column h3 span { font: 12px Arial, sans-serif; color: #7e95a9; letter-spacing: 0; }
+.perk-column ul { padding: 0; margin: 12px 0 0; list-style: none; }
+.perk-row { display: flex; align-items: center; gap: 15px; min-height: 53px; font-size: 17px; line-height: 1.5; }
+.perk-row > span:last-child { min-width: 0; overflow-wrap: anywhere; }
+.unavailable { color: var(--muted); font-size: 14px; line-height: 1.8; }
+.missing { color: #92a6b8; font-size: 19px; }

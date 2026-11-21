@@ -9,8 +9,10 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, patch
 
+from test_weapon_cards import weapon_record
+
 from destiny_bot.errors import QueryError
-from destiny_bot.rendering import browser, catalyst_card, pattern_card
+from destiny_bot.rendering import browser, catalyst_card, pattern_card, weapon_card
 
 ICON = "/common/destiny2_content/icons/abcdef.png"
 
@@ -67,12 +69,13 @@ class RenderLimitTests(unittest.IsolatedAsyncioTestCase):
     os.environ.get("DESTINY_RENDER_TESTS") == "1", "set DESTINY_RENDER_TESTS=1 for Chromium"
 )
 class ChromiumTests(unittest.IsolatedAsyncioTestCase):
-    async def test_damaged_icons_render_exactly_like_placeholders_for_both_commands(self):
+    async def test_damaged_icons_render_exactly_like_placeholders_for_all_commands(self):
         corrupt = (
             "data:image/png;base64,"
             + base64.b64encode(bytes.fromhex("89504e470d0a1a0a") + b"truncated").decode()
         )
         cases = [
+            (weapon_card.render_weapon_cards, weapon_record()),
             (
                 catalyst_card.render_catalyst_cards,
                 {
@@ -115,6 +118,31 @@ class ChromiumTests(unittest.IsolatedAsyncioTestCase):
                     (missing,) = await render("測試#1234", [record], output / "missing")
                 self.assertEqual(broken.read_bytes(), missing.read_bytes())
                 self.assertEqual(struct.unpack(">I", broken.read_bytes()[16:20])[0], 1440)
+
+    async def test_corrupt_weapon_icon_matches_missing_icon(self):
+        record = weapon_record()
+        artwork = record["icon_path"]
+        corrupt = "data:image/jpeg;base64," + base64.b64encode(b"\xff\xd8\xfftruncated").decode()
+        with TemporaryDirectory() as directory:
+            output = Path(directory)
+            for name in ("broken", "missing"):
+                (output / name).mkdir()
+            with (
+                patch.object(browser, "load_icons", new=AsyncMock(return_value={artwork: corrupt})),
+                patch.object(browser, "discard_icon") as discard,
+            ):
+                (broken,) = await weapon_card.render_weapon_cards(
+                    "123", [record], output / "broken"
+                )
+                discard.assert_called_once_with(artwork)
+            with patch.object(browser, "load_icons", new=AsyncMock(return_value={})):
+                (missing,) = await weapon_card.render_weapon_cards(
+                    "123", [record], output / "missing"
+                )
+            self.assertEqual(broken.read_bytes(), missing.read_bytes())
+            width, height = struct.unpack(">II", missing.read_bytes()[16:24])
+            self.assertEqual(width, 1440)
+            self.assertLess(height, 1400)
 
     async def test_real_png_counts_for_three_catalyst_and_four_pattern_pages(self):
         catalysts = [
