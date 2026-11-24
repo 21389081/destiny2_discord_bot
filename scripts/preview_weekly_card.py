@@ -20,7 +20,12 @@ async def main() -> int:
     except QueryError as exc:
         print(str(exc))
         return 1
-    print(f"已產生 {len(paths)} 張週報，共 {len(report['activities'])} 項公開內容。")
+    activities = sum(
+        row["section"] not in {"other", "dungeon_rotation"} for row in report["activities"]
+    )
+    activities += len(report.get("manual_activities", []))
+    items = len(report.get("xur", {}).get("items", []))
+    print(f"已產生 {len(paths)} 張週報，包含 {activities} 項活動及 {items} 件蘇爾商品。")
     for path in paths:
         print(path)
     return 0

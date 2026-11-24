@@ -11,11 +11,11 @@ from .models import JsonObject
 API_URL = "https://www.bungie.net/Platform/"
 
 
-async def query_public_milestones[Report](
+async def query_public_weekly[Report](
     api_key: str,
-    read_report: Callable[[JsonObject, str], Report],
+    read_report: Callable[[JsonObject, str, JsonObject | None], Report],
 ) -> Report:
-    """Read current public milestones without an account or player OAuth."""
+    """Read public milestones and vendor sales without a player account."""
     try:
         async with asyncio.timeout(90):
             async with aiohttp.ClientSession(
@@ -30,7 +30,23 @@ async def query_public_milestones[Report](
                     or not isinstance(milestones, dict)
                 ):
                     raise QueryError("Bungie 回應格式異常，請稍後重試。")
-                return await asyncio.to_thread(read_report, milestones, manifest["version"])
+                # A vendor outage must not discard otherwise valid activities.
+                try:
+                    vendors = await request(session, "GET", "Destiny2/Vendors/?components=400,402")
+                    if not isinstance(vendors, dict):
+                        vendors = None
+                except (
+                    QueryError,
+                    aiohttp.ClientError,
+                    TimeoutError,
+                    ValueError,
+                    KeyError,
+                    TypeError,
+                ):
+                    vendors = None
+                return await asyncio.to_thread(
+                    read_report, milestones, manifest["version"], vendors
+                )
     except (aiohttp.ClientError, TimeoutError, ValueError, KeyError, TypeError) as exc:
         raise QueryError("查詢逾時或 Bungie 回應異常，請稍後重試。") from exc
 

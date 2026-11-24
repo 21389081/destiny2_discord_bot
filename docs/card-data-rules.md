@@ -57,16 +57,25 @@
 
 ## 週報與公開活動
 
-- `/週報` 無參數，只查 `Destiny2/Manifest/` 與 `Destiny2/Milestones/`；不查玩家、不使用 OAuth，也不新增預設參考帳號。僅顯示本次公開回應中的內容；沒有提及的地城、鋼鐵旗幟或其他輪換先不做，不使用網路攻略、歷史排程或本機完整活動目錄補齊。
+- `/週報` 無參數，公開資料只查 `Destiny2/Manifest/`、`Destiny2/Milestones/` 與 `Destiny2/Vendors/?components=400,402`；不查玩家、不使用 OAuth，也不新增預設參考帳號。API 區塊只顯示本次回應中的內容，不使用網路攻略、歷史排程或本機完整活動目錄補齊；人工地城／宗師警報使用下述明確的使用者提供來源。
 - 依公開 `milestoneHash`、`activityHash` 查相同版本的 `DestinyMilestoneDefinition`、`DestinyActivityDefinition`、活動類型、目標與調整項目。名稱與圖片按 Hash 關聯，不模糊比對同名副本。缺少定義時保留 Hash 與未提供狀態，不任意替換另一個活動。
-- 輪換是保守的顯示分類：僅當本次 `challengeObjectiveHashes` 包含官方繁中標題完全相符的「每週掠奪任務挑戰／每週地城挑戰」，且活動類型或模式也相符時，列為本週輪換。這不是官方獨立的 `isRotator` 欄位；名稱變更或證據不足時維持一般挑戰，不猜輪換，也不宣稱可農、掉落率或巔峰獎勵。
-- 只顯示本次啟用的目標與 `modifierHashes`。靜態活動定義內的 `challenges`、`modifiers` 代表可能內容，不能用來宣稱當週啟用。特殊里程碑（`milestoneType=5`）與回傳的鋼鐵旗幟活動列在限時活動；其他公開內容仍保留，不能將所有回傳的掠奪任務都稱為本週輪換。
-- 同一里程碑內，僅以官方 `originalDisplayProperties.name` 與相同分類合併標準／大師等版本；沒有原始名稱時使用完整顯示名稱，不自行刪除難度字串猜測。合併後保留所有活動 Hash 與版本名稱；調整項目為回傳版本的聯集，標示依版本適用。不跨里程碑合併同名活動。
+- 掠奪任務保留「本週輪換／每週挑戰」的區分：本次 `challengeObjectiveHashes` 包含官方繁中標題完全相符的「每週掠奪任務挑戰」時列為「本週輪換」，其他目標（例如最新副本的本週遭遇戰）列為「每週挑戰」。類型或模式須相符；缺少目標定義時保留 Hash 與未提供文字，無法確認掠奪輪換時維持一般挑戰。這是顯示分類，不是官方獨立的 `isRotator` 欄位，也不代表可農、掉落率或巔峰獎勵。
+- 「本週地城」與「宗師先鋒隊警報」是使用者明確提供的人工正式資料，讀取 `assets/weekly-manual.json`，正規化為獨立的 `ManualWeeklyActivity`，不與即時 API 活動混為同一來源。兩類只依人工清單顯示；舊的 API 地城輪換區塊不再呈現，也不根據 Manifest、歷史排程或即時回應增刪人工項目。
+- 人工分類各自保存帶時區的 `updated_at`，標題旁顯示「人力更新，目前更新時間為……（台灣時間）」。此時間不取查詢時間、不自動更新，也不推算活動起迄。清單持續顯示至下一次人工更新；空分類或缺少檔案不捏造內容，格式錯誤回覆明確的設定錯誤。
+- 人工項目的官方場景圖為本機 Manifest 核對後保存的靜態映射，來源版本與參考活動 Hash 隨資料檔保存。圖像只供美術顯示，不構成當週開放證據；不為人工分類新增活動 API 呼叫。缺少圖片仍保留人工項目並使用占位，人工名稱同樣須跳脫 HTML。
+- 本週目標只使用本次啟用的目標 Hash；調整項目仍依即時 `modifierHashes` 保留在資料模型中，週報不顯示該欄位。靜態活動定義內的 `challenges`、`modifiers` 代表可能內容，不能用來宣稱當週啟用。特殊里程碑（`milestoneType=5`）與回傳的鋼鐵旗幟活動列在限時活動；沒有本週目標的一般公開里程碑不再呈現，以蘇爾當週商品區塊取代。
+- 同一里程碑內，僅以官方 `originalDisplayProperties.name` 與相同分類合併標準／大師等版本；沒有原始名稱時使用完整顯示名稱，不自行刪除難度字串猜測。合併後保留所有活動 Hash 與版本名稱；資料模型中的調整項目保留回傳版本的聯集。不跨里程碑合併同名活動。
 - 日期轉為台灣 UTC+8 顯示。已結束（含結束瞬間）、尚未開始、起迄反轉或無時區的活動不列為當前內容；缺少起迄保留未提供。頁首區間取本次回應中最常見的有效七日區間，不硬算重置時間；各活動仍顯示自己的區間。無資料時產生明確的空白狀態，不標示活動未開放。
-- 活動場景圖使用活動的 `pgcrImage`，其次同一里程碑的 `image`；摘要無場景圖時可用同一項的官方圖示。僅允許官方 PGCR 圖片路徑與受限圖示格式；場景圖上限 5 MB、圖示 2 MB，下載不帶 API Key，沿用原子快取、損壞圖片占位、樣式／圖片內嵌與瀏覽器網路封鎖。
-- 使用獨立的 `weekly-card.html`、`weekly-card.css`，寬度維持 1440px；重點活動雙欄、其他里程碑縮圖摘要。每頁最多六個重點項目或十二個摘要，少量重點可與摘要同頁；所有內容各出現一次，超過十張附件時回覆明確錯誤，不靜默截斷。共用每人 15 秒冷卻、兩個製圖名額與互動暫存／上傳關閉規則。
+- 活動場景圖使用活動的 `pgcrImage`，其次同一里程碑的 `image`；商品使用當次販售 Hash 的 `displayProperties.icon`。僅允許官方 PGCR 圖片路徑與受限圖示格式；場景圖上限 5 MB、圖示 2 MB，下載不帶 API Key，沿用原子快取、損壞圖片占位、樣式／圖片內嵌與瀏覽器網路封鎖。
+- 蘇爾固定對應公開 Vendor Hash `2190858386`，只列本次 `sales.data[vendorHash].saleItems` 的項目，依 `vendorItemIndex` 保留各筆報價，不以相同物品 Hash 合併。名稱、職業、類型、圖示與貨幣名稱讀同版本定義；成本與數量只取即時資料，未知與真實零值分開。僅當靜態販售索引與即時物品 Hash 相符時，才使用其官方分類排除選單／說明、階級獎勵與委託；未知分類保留。
+- 蘇爾須由本次回應明確標示啟用；已超過 `nextRefreshDate` 或時間格式異常時不顯示商品，缺少日期則保持未知，不依星期推算是否出現。公開商人請求失敗、資料受限、元件停用或未提供時，顯示該區塊的說明並保留正常活動資料；即使受限或停用元件仍附帶 data，也不得顯示該內容。公開商品不保證完整，也不保證個別玩家可購買。
+- 蘇爾商品顯示名稱、圖示、職業／類型與數量，不列售價或當週隨機防具數值；資料模型仍保留公開報價，不以 Manifest 的零值佔位當成實際裝備數值，也不新增管理者 OAuth。
+- 使用獨立的 `weekly-card.html`、`weekly-card.css`，寬度維持 1440px；重點活動雙欄，奇數尾項改為橫幅，蘇爾商品三欄。每頁最多六個活動或十二個商品，少量活動可與商品同頁；所有選定活動與商品各出現一次，超過十張附件時回覆明確錯誤，不靜默截斷。共用每人 15 秒冷卻、兩個製圖名額與互動暫存／上傳關閉規則。
+- 標題僅顯示「守護者週報」，不加「本週，前往何處？」副標；不顯示 footer、備註或頁尾頁碼。圖片裁至卡片內容高度。
 
 官方欄位依據：[GetPublicMilestones](https://bungie-net.github.io/multi/operation_get_Destiny2-GetPublicMilestones.html)、
 [公開里程碑與時間](https://bungie-net.github.io/multi/schema_Destiny-Milestones-DestinyPublicMilestone.html)、
 [本次啟用的挑戰與調整項目](https://bungie-net.github.io/multi/schema_Destiny-Milestones-DestinyPublicMilestoneChallengeActivity.html)、
-[活動定義與 PGCR 圖片](https://bungie-net.github.io/multi/schema_Destiny-Definitions-DestinyActivityDefinition.html)。
+[活動定義與 PGCR 圖片](https://bungie-net.github.io/multi/schema_Destiny-Definitions-DestinyActivityDefinition.html)、
+[GetPublicVendors](https://bungie-net.github.io/multi/operation_get_Destiny2-GetPublicVendors.html)、
+[公開商人回應的資料範圍](https://bungie-net.github.io/multi/schema_Destiny-Responses-DestinyPublicVendorsResponse.html)。

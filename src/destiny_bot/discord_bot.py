@@ -214,7 +214,7 @@ async def weapon_autocomplete(
 weapons.error(command_error)
 
 
-@app_commands.command(name="週報", description="查看 Bungie 本週公開活動、輪換副本與每週挑戰")
+@app_commands.command(name="週報", description="查看本週輪換副本、活動目標與蘇爾商品")
 @app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
 async def weekly(interaction: discord.Interaction) -> None:
     await deliver_images(interaction, query_weekly, render_weekly_cards, "weekly", "週報")

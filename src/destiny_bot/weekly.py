@@ -6,21 +6,22 @@ from datetime import UTC, datetime, timedelta
 from functools import lru_cache
 from pathlib import Path
 
-from .bungie import query_public_milestones
+from .bungie import query_public_weekly
 from .config import ROOT
 from .manifest import get_definition, open_manifest
+from .manual_weekly import load_manual_weekly
 from .models import JsonObject, WeeklyActivity, WeeklyReport
+from .xur import build_xur_inventory
 
 # These are official activity type/mode identifiers, not a rotation calendar.
 _RAID_TYPE = 2043403989
 _DUNGEON_TYPE = 608898761
 _IRON_BANNER_TYPE = 2371050408
 _IRON_BANNER_MODES = frozenset({19, 43, 44, 45, 68, 90, 91})
-# Exact official zh-cht objective titles distinguish the rotator completion
-# challenge from the newest raid's weekly encounter challenge. The objective
-# must be present in the LIVE challengeObjectiveHashes before this is used.
-_ROTATOR_TITLES = {"掠奪任務": "每週掠奪任務挑戰", "地城": "每週地城挑戰"}
-_SECTION_ORDER = {"rotation": 0, "event": 1, "challenge": 2, "other": 3}
+# Raids retain the distinction between their live rotator completion objective
+# and other weekly objectives. Static challenge lists never imply availability.
+_RAID_ROTATOR_TITLE = "每週掠奪任務挑戰"
+_SECTION_ORDER = {"raid_rotation": 0, "dungeon_rotation": 1, "event": 2, "challenge": 3, "other": 4}
 
 
 def _hash(value: object) -> int | None:
@@ -145,14 +146,14 @@ def build_weekly_report(
             category = _category(activity, milestone, type_name)
             objective_hashes = _hashes(live_activity.get("challengeObjectiveHashes"))
             objectives = [definition("DestinyObjectiveDefinition", h) for h in objective_hashes]
-            rotation = any(
-                _display(objective).get("name") == _ROTATOR_TITLES.get(category)
-                and category in _ROTATOR_TITLES
-                for objective in objectives
+            raid_rotation = category == "掠奪任務" and any(
+                _display(objective).get("name") == _RAID_ROTATOR_TITLE for objective in objectives
             )
             section = (
-                "rotation"
-                if rotation
+                "raid_rotation"
+                if raid_rotation
+                else "dungeon_rotation"
+                if objective_hashes and category == "地城"
                 else "event"
                 if category == "鋼鐵旗幟" or milestone.get("milestoneType") == 5
                 else "challenge"
@@ -250,11 +251,20 @@ def build_weekly_report(
 
 
 def read_weekly_report(
-    milestones: JsonObject, version: str, root: Path = ROOT, *, now: datetime | None = None
+    milestones: JsonObject,
+    version: str,
+    vendors: JsonObject | None = None,
+    *,
+    root: Path = ROOT,
+    now: datetime | None = None,
 ) -> WeeklyReport:
     with open_manifest(version, root) as db:
-        return build_weekly_report(db, milestones, now or datetime.now(UTC))
+        current = now or datetime.now(UTC)
+        report = build_weekly_report(db, milestones, current)
+        report["xur"] = build_xur_inventory(db, vendors, current)
+        report["manual_activities"] = load_manual_weekly(root)
+        return report
 
 
 async def query_weekly(api_key: str) -> WeeklyReport:
-    return await query_public_milestones(api_key, read_weekly_report)
+    return await query_public_weekly(api_key, read_weekly_report)
