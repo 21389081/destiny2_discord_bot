@@ -24,6 +24,7 @@ DEFINITION_TABLES = frozenset(
         "DestinyInventoryBucketDefinition",
         "DestinyDamageTypeDefinition",
         "DestinyMilestoneDefinition",
+        "DestinyVendorDefinition",
         "DestinyActivityDefinition",
         "DestinyActivityTypeDefinition",
         "DestinyActivityModifierDefinition",

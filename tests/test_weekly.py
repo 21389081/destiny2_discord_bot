@@ -96,7 +96,7 @@ def activity_record(**changes) -> WeeklyActivity:
             name="測試掠奪任務",
             description="前往星空，完成本週挑戰。",
             category="掠奪任務",
-            section="rotation",
+            section="raid_rotation",
             variants=["測試掠奪任務: 標準"],
             challenges=["完成這項掠奪任務。"],
             modifiers=["本週調整項目"],
@@ -135,7 +135,7 @@ class WeeklyRulesTests(unittest.TestCase):
     def test_rotator_requires_live_objective_and_merges_only_official_variants(self):
         report = self.report()
         (activity,) = report["activities"]
-        self.assertEqual(activity["section"], "rotation")
+        self.assertEqual(activity["section"], "raid_rotation")
         self.assertEqual(activity["name"], "測試掠奪任務")
         self.assertEqual(activity["activity_hashes"], [3000000000, 3000000001])
         self.assertEqual(len(activity["variants"]), 2)
@@ -143,7 +143,7 @@ class WeeklyRulesTests(unittest.TestCase):
         self.assertEqual(activity["challenges"], ["完成這項掠奪任務。"])
         self.assertEqual(activity["image_path"], ART)
         self.assertEqual(activity["max_players"], 6)
-        for active, section in (([], "other"), ([12], "challenge")):
+        for active, section in (([], "other"), ([12], "challenge"), ([98], "challenge")):
             with self.subTest(active=active):
                 entry = self.report(live_milestone(challenges=active))["activities"][0]
                 self.assertEqual(entry["section"], section)
@@ -154,7 +154,8 @@ class WeeklyRulesTests(unittest.TestCase):
         self.assertNotIn("鋼鐵旗幟", [entry["category"] for entry in base["activities"]])
         put(self.db, "DestinyObjectiveDefinition", 13, displayProperties={"name": "每週地城挑戰"})
         for activity_type, objective, expected, section in (
-            (608898761, 13, "地城", "rotation"),
+            (608898761, 13, "地城", "dungeon_rotation"),
+            (608898761, 12, "地城", "dungeon_rotation"),
             (2371050408, 12, "鋼鐵旗幟", "event"),
         ):
             put(
@@ -254,27 +255,31 @@ class WeeklyRulesTests(unittest.TestCase):
             (inspection / "manifest.json").write_text('{"version":"synthetic"}', encoding="utf-8")
             with closing(sqlite3.connect(inspection / "world.sqlite")) as destination:
                 self.db.backup(destination)
-            report = weekly.read_weekly_report(live_milestone(), "synthetic", root, now=NOW)
-            self.assertEqual(report["activities"][0]["section"], "rotation")
+            report = weekly.read_weekly_report(live_milestone(), "synthetic", root=root, now=NOW)
+            self.assertEqual(report["activities"][0]["section"], "raid_rotation")
             with self.assertRaisesRegex(QueryError, "過期"):
-                weekly.read_weekly_report(live_milestone(), "other", root, now=NOW)
+                weekly.read_weekly_report(live_milestone(), "other", root=root, now=NOW)
             with weekly.open_manifest("synthetic", root) as db:
                 with self.assertRaises(sqlite3.OperationalError):
                     db.execute("DELETE FROM DestinyActivityDefinition")
 
 
 class WeeklyTransportTests(unittest.IsolatedAsyncioTestCase):
-    async def test_only_manifest_and_public_milestone_endpoints_are_requested(self):
+    async def test_only_manifest_public_milestones_and_public_sales_are_requested(self):
         reader = Mock(return_value="report")
         payload = live_milestone()
         with patch.object(
-            bungie, "request", new=AsyncMock(side_effect=[{"version": "synthetic"}, payload])
+            bungie, "request", new=AsyncMock(side_effect=[{"version": "synthetic"}, payload, {}])
         ) as request:
-            self.assertEqual(await bungie.query_public_milestones("test-key", reader), "report")
-        reader.assert_called_once_with(payload, "synthetic")
+            self.assertEqual(await bungie.query_public_weekly("test-key", reader), "report")
+        reader.assert_called_once_with(payload, "synthetic", {})
         self.assertEqual(
             [call.args[1:] for call in request.await_args_list],
-            [("GET", "Destiny2/Manifest/"), ("GET", "Destiny2/Milestones/")],
+            [
+                ("GET", "Destiny2/Manifest/"),
+                ("GET", "Destiny2/Milestones/"),
+                ("GET", "Destiny2/Vendors/?components=400,402"),
+            ],
         )
 
     async def test_bad_payloads_and_timeouts_are_safe_and_do_not_reach_reader(self):
@@ -282,11 +287,23 @@ class WeeklyTransportTests(unittest.IsolatedAsyncioTestCase):
             reader = Mock()
             with patch.object(bungie, "request", new=AsyncMock(side_effect=responses)):
                 with self.assertRaisesRegex(QueryError, "格式異常"):
-                    await bungie.query_public_milestones("test-key", reader)
+                    await bungie.query_public_weekly("test-key", reader)
             reader.assert_not_called()
         with patch.object(
             bungie, "request", new=AsyncMock(side_effect=TimeoutError("secret upstream"))
         ):
             with self.assertRaisesRegex(QueryError, "逾時") as error:
-                await bungie.query_public_milestones("test-key", Mock())
+                await bungie.query_public_weekly("test-key", Mock())
         self.assertNotIn("secret upstream", str(error.exception))
+
+    async def test_vendor_failure_preserves_activities_and_does_not_expose_details(self):
+        for failure in (QueryError("private detail"), TimeoutError("private detail"), []):
+            reader = Mock(return_value="report")
+            with (
+                self.subTest(failure=type(failure).__name__),
+                patch.object(
+                    bungie, "request", new=AsyncMock(side_effect=[{"version": "test"}, {}, failure])
+                ),
+            ):
+                self.assertEqual(await bungie.query_public_weekly("test-key", reader), "report")
+            reader.assert_called_once_with({}, "test", None)

@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "source": "user-provided",
+  "artwork_source": {
+    "source": "local DestinyActivityDefinition.pgcrImage",
+    "manifest_version": "245114.26.10.13.2000-1-bnet.66137"
+  },
+  "sections": [
+    {
+      "id": "manual_dungeons",
+      "updated_at": "2026-11-24T15:26:48+08:00",
+      "activities": [
+        {
+          "name": "戰爭軍閥廢墟",
+          "image_path": "/img/destiny_content/pgcr/dungeon_ridgeline.jpg",
+          "artwork_activity_hash": 2004855007
+        },
+        {
+          "name": "貪婪之握",
+          "image_path": "/img/destiny_content/pgcr/30th-anniversary-grasp-of-avarice.jpg",
+          "artwork_activity_hash": 4078656646
+        },
+        {
+          "name": "平衡之境",
+          "image_path": "/img/destiny_content/pgcr/dungeon_equilibrium.jpg",
+          "artwork_activity_hash": 2727361621
+        }
+      ]
+    },
+    {
+      "id": "manual_grandmaster",
+      "updated_at": "2026-11-24T15:26:48+08:00",
+      "activities": [
+        {
+          "name": "軍火商",
+          "image_path": "/img/destiny_content/pgcr/strike_the_arms_dealer.jpg",
+          "artwork_activity_hash": 2378719024
+        }
+      ]
+    }
+  ]
+}

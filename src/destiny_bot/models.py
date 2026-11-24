@@ -1,7 +1,7 @@
 """Normalized card data; raw Bungie JSON retains its original field names."""
 
 from datetime import datetime
-from typing import Any, NotRequired, TypedDict
+from typing import Any, Literal, NotRequired, TypedDict
 
 type JsonObject = dict[str, Any]
 
@@ -115,12 +115,54 @@ class WeeklyActivity(TypedDict):
     image_paths: list[str]
 
 
+class ManualWeeklyActivity(TypedDict):
+    source: Literal["manual"]
+    section: str
+    name: str
+    updated_at: datetime
+    icon_path: None
+    image_path: str | None
+    image_paths: list[str]
+
+
 class WeeklyReport(TypedDict):
     fetched_at: datetime
     start_date: datetime | None
     end_date: datetime | None
     activities: list[WeeklyActivity]
     notices: list[str]
+    xur: NotRequired[XurInventory]
+    manual_activities: NotRequired[list[ManualWeeklyActivity]]
 
 
-type CardRecord = CatalystRecord | PatternRecord | WeaponRecord | WeeklyActivity
+class XurCost(TypedDict):
+    item_hash: int
+    name: str
+    quantity: int | None
+
+
+class XurItem(TypedDict):
+    section: str
+    vendor_hash: int
+    vendor_item_index: int
+    item_hash: int
+    name: str
+    item_type: str
+    class_name: str | None
+    category: str
+    exotic: bool | None
+    quantity: int | None
+    costs: list[XurCost]
+    icon_path: str | None
+    image_paths: list[str]
+
+
+class XurInventory(TypedDict):
+    status: str
+    next_refresh_date: datetime | None
+    items: list[XurItem]
+
+
+type CardRecord = (
+    CatalystRecord | PatternRecord | WeaponRecord | WeeklyActivity | XurItem | ManualWeeklyActivity
+)
