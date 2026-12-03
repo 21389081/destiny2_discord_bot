@@ -2,6 +2,8 @@
 .env.*
 !.env.example
 data/
+*.weapon-card.zip
+*.weapon-card.tmp
 reports/
 __pycache__/
 

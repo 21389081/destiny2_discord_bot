@@ -29,6 +29,11 @@ def read_settings(root: Path = ROOT) -> dict[str, str]:
     return settings
 
 
+def load_weapon_cache_dir(root: Path = ROOT) -> Path:
+    configured = read_settings(root).get("DESTINY_WEAPON_CACHE_DIR", "").strip()
+    return root / (configured or "data/weapon-cards")
+
+
 def load_api_key(root: Path = ROOT) -> str:
     key = read_settings(root).get("BUNGIE_API_KEY", "").strip()
     if not key or key.startswith("<"):

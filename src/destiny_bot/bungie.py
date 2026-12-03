@@ -134,11 +134,11 @@ async def query_records[Record](
         raise QueryError("查詢逾時或 Bungie 回應異常，請稍後重試。") from exc
 
 
-async def query_manifest[Record](
+async def query_manifest[Payload](
     value: str,
     api_key: str,
-    read_records: Callable[[str, str], list[Record]],
-) -> list[Record]:
+    read_records: Callable[[str, str], Payload],
+) -> Payload:
     """Version-check a static query without requesting any player account data."""
     try:
         async with asyncio.timeout(90):

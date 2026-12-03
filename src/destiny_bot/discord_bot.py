@@ -6,33 +6,38 @@ from collections.abc import Awaitable, Callable, Sequence
 from contextlib import ExitStack, closing
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from typing import cast
 
 import discord
 from discord import app_commands
 
 from .bungie import parse_bungie_name
 from .catalysts import query_catalysts
-from .config import load_api_key, load_bot_config
+from .config import load_api_key, load_bot_config, load_weapon_cache_dir
 from .errors import QueryError
 from .models import CardRecord
 from .patterns import query_patterns
 from .rendering.catalyst_card import render_catalyst_cards
 from .rendering.pattern_card import render_pattern_cards
-from .rendering.weapon_card import render_weapon_cards
+from .rendering.weapon_cache import WeaponCardCache
+from .rendering.weapon_card import WEAPON_CARD_LAYOUT_VERSION, render_weapon_cards
 from .rendering.weekly_card import render_weekly_cards
-from .weapons import parse_weapon_name, query_weapons, weapon_choices
+from .weapons import WeaponQuery, parse_weapon_name, query_weapons, weapon_choices
 from .weekly import query_weekly
 
 logger = logging.getLogger(__name__)
 
 
 class DestinyBot(discord.Client):
-    def __init__(self, guild_id: int | None = None):
+    def __init__(self, guild_id: int | None = None, *, weapon_cache_dir: Path | None = None):
         intents = discord.Intents.none()
         intents.guilds = True
         super().__init__(intents=intents, allowed_mentions=discord.AllowedMentions.none())
         # This ID is only for migrating old guild commands, never for availability.
         self.legacy_guild = discord.Object(id=guild_id) if guild_id else None
+        self.weapon_cache = WeaponCardCache(
+            weapon_cache_dir if weapon_cache_dir is not None else load_weapon_cache_dir()
+        )
         self.tree = app_commands.CommandTree(
             self,
             allowed_contexts=app_commands.AppCommandContext(
@@ -69,6 +74,14 @@ class DestinyBot(discord.Client):
             else:
                 logger.info("已清除舊測試伺服器的 %s 個同名專用指令", removed)
 
+        self.weapon_cache.start()
+
+    async def close(self) -> None:
+        try:
+            await super().close()
+        finally:
+            await self.weapon_cache.close()
+
     async def on_ready(self) -> None:
         logger.info(
             "已登入 Discord：%s；所有已加入的伺服器可使用 /鍛造、/催化、/武器、/週報", self.user
@@ -86,17 +99,13 @@ async def deliver_cards[Record: CardRecord](
     validate: Callable[[str], object] = parse_bungie_name,
 ) -> None:
     """Share delivery while retaining separate command definitions and cooldowns."""
-    try:
-        validate(player)
-    except QueryError as exc:
-        await interaction.response.send_message(str(exc), ephemeral=True)
-        return
     await deliver_images(
         interaction,
         lambda api_key: query(player, api_key),
         lambda records, directory: render(player.strip(), records, directory),
         prefix,
         label,
+        validate=lambda: validate(player),
     )
 
 
@@ -106,8 +115,16 @@ async def deliver_images[Payload](
     render: Callable[[Payload, str], Awaitable[list[Path]]],
     prefix: str,
     label: str,
+    *,
+    validate: Callable[[], object] | None = None,
 ) -> None:
     """Keep each command's files alive until its public upload has finished."""
+    if validate is not None:
+        try:
+            validate()
+        except QueryError as exc:
+            await interaction.response.send_message(str(exc), ephemeral=True)
+            return
     await interaction.response.defer(thinking=True, ephemeral=False)
     try:
         try:
@@ -180,14 +197,22 @@ forging.error(command_error)
 @app_commands.describe(weapon_name="輸入武器名稱直接查詢；指定版本可輸入「名稱 Hash」")
 @app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
 async def weapons(interaction: discord.Interaction, weapon_name: str) -> None:
-    await deliver_cards(
+    async def render(result: WeaponQuery, directory: str) -> list[Path]:
+        cache = cast(DestinyBot, interaction.client).weapon_cache
+        key = (result.weapon["weapon_hash"], result.manifest_version, WEAPON_CARD_LAYOUT_VERSION)
+        return await cache.copy_cards(
+            key,
+            lambda staging: render_weapon_cards(result.weapon["name"], [result.weapon], staging),
+            directory,
+        )
+
+    await deliver_images(
         interaction,
-        weapon_name,
-        query_weapons,
-        render_weapon_cards,
+        lambda api_key: query_weapons(weapon_name, api_key),
+        render,
         "weapon",
         "武器",
-        validate=parse_weapon_name,
+        validate=lambda: parse_weapon_name(weapon_name),
     )
 
 

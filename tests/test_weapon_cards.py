@@ -2,6 +2,7 @@
 
 import unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import AsyncMock, Mock, patch
 
 from destiny_bot import discord_bot
@@ -129,8 +130,15 @@ class WeaponMarkupTests(unittest.IsolatedAsyncioTestCase):
 
 
 class WeaponCommandTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        directory = self.enterContext(TemporaryDirectory())
+        self.bot = await self.enterAsyncContext(
+            discord_bot.DestinyBot(weapon_cache_dir=Path(directory))
+        )
+
     def interaction(self):
         return Mock(
+            client=self.bot,
             response=Mock(defer=AsyncMock(), send_message=AsyncMock()),
             edit_original_response=AsyncMock(),
             filesize_limit=100000,
@@ -138,7 +146,7 @@ class WeaponCommandTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_weapon_name_needs_no_bungie_account_and_upload_is_public_then_cleaned(self):
         interaction = self.interaction()
-        created, streams = [], []
+        created, uploaded, streams = [], [], []
 
         async def render(value, records, directory):
             self.assertEqual(value, "測試武器")
@@ -150,14 +158,17 @@ class WeaponCommandTests(unittest.IsolatedAsyncioTestCase):
         async def upload(**kwargs):
             self.assertEqual(kwargs["attachments"][0].filename, "weapon-1.png")
             streams.extend(file.fp for file in kwargs["attachments"])
-            self.assertTrue(created[0].exists())
+            uploaded.extend(Path(stream.name) for stream in streams)
+            self.assertTrue(all(path.exists() for path in uploaded))
             self.assertTrue(all(not stream.closed for stream in streams))
 
         interaction.edit_original_response.side_effect = upload
         with (
             patch.object(discord_bot, "load_api_key", return_value="test-key"),
             patch.object(
-                discord_bot, "query_weapons", new=AsyncMock(return_value=[weapon_record()])
+                discord_bot,
+                "query_weapons",
+                new=AsyncMock(return_value=discord_bot.WeaponQuery(weapon_record(), "test")),
             ) as query,
             patch.object(discord_bot, "render_weapon_cards", side_effect=render),
         ):
@@ -165,6 +176,7 @@ class WeaponCommandTests(unittest.IsolatedAsyncioTestCase):
         query.assert_awaited_once_with("測試武器", "test-key")
         interaction.response.defer.assert_awaited_once_with(thinking=True, ephemeral=False)
         self.assertTrue(all(stream.closed for stream in streams))
+        self.assertFalse(uploaded[0].parent.exists())
         self.assertFalse(created[0].parent.exists())
 
     async def test_empty_input_and_query_errors_do_not_render(self):
@@ -200,7 +212,11 @@ class WeaponCommandTests(unittest.IsolatedAsyncioTestCase):
 
         with (
             patch.object(discord_bot, "load_api_key", return_value="test-key"),
-            patch.object(discord_bot, "query_weapons", new=AsyncMock(return_value=[])),
+            patch.object(
+                discord_bot,
+                "query_weapons",
+                new=AsyncMock(return_value=discord_bot.WeaponQuery(weapon_record(), "test")),
+            ),
             patch.object(discord_bot, "render_weapon_cards", side_effect=render),
         ):
             await discord_bot.weapons.callback(interaction, "測試武器")

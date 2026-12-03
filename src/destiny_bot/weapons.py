@@ -3,6 +3,7 @@
 import re
 import sqlite3
 import unicodedata
+from dataclasses import dataclass
 from pathlib import Path
 
 from .bungie import query_manifest
@@ -413,5 +414,15 @@ def read_weapons(value: str, version: str, root: Path = ROOT) -> list[WeaponReco
         return [record]
 
 
-async def query_weapons(value: str, api_key: str) -> list[WeaponRecord]:
-    return await query_manifest(parse_weapon_name(value), api_key, read_weapons)
+@dataclass(frozen=True)
+class WeaponQuery:
+    weapon: WeaponRecord
+    manifest_version: str
+
+
+async def query_weapons(value: str, api_key: str) -> WeaponQuery:
+    def read_selected(name: str, version: str) -> WeaponQuery:
+        (weapon,) = read_weapons(name, version)
+        return WeaponQuery(weapon, version)
+
+    return await query_manifest(parse_weapon_name(value), api_key, read_selected)

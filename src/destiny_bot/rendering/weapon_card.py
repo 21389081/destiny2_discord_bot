@@ -9,6 +9,9 @@ from ..models import WeaponPerk, WeaponRecord
 from .browser import render_card_pages
 from .templates import fill_template
 
+# Bump when the weapon card renderer, templates, or styles change its PNG output.
+WEAPON_CARD_LAYOUT_VERSION = 1
+
 
 def _image(path: str | None, alt: str, images: dict[str, str], class_name: str = "") -> str:
     source = images.get(path) if path else None

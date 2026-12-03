@@ -41,6 +41,14 @@ DISCORD_GUILD_ID=
 
 設定支援 `KEY=value`、引號及整行註解。環境變數優先於 `.env`，包含明確設定的空值；必要金鑰為空時會回報設定錯誤。請保留本機既有 `.env` 的設定，不要將金鑰放入日誌或版本控制。
 
+### 武器卡快取
+
+同一個 Bot 程序的各個伺服器可共用 `/武器` 的 PNG。每次查詢仍會核對 Manifest 並選定武器版本，武器 Hash、Manifest 版本及卡片版型一致時才可共用。圖片自產出起保留七天，命中沿用原到期時間。Bot 啟動後會清理到期檔案，之後每小時檢查一次。
+
+預設目錄為 `data/weapon-cards`。可在 `.env` 或環境變數設定 `DESTINY_WEAPON_CACHE_DIR`，相對路徑以專案根目錄為準。Docker 部署可將持久化 volume 掛載到容器內的專用快取路徑，例如 `/var/cache/destiny-weapon-cards`，再將變數設成該路徑。每個目錄由單一 Bot 程序使用。
+
+修改武器卡樣式、模板或產圖結果時，請更新 `src/destiny_bot/rendering/weapon_card.py` 的 `WEAPON_CARD_LAYOUT_VERSION`。
+
 ### 準備繁中 Manifest
 
 查詢需要下列本機檔案；它們位於 Git 忽略的 `data/`，不會隨 repository 提供：
