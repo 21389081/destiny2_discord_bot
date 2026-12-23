@@ -191,7 +191,9 @@ class WeeklyChromiumTests(unittest.IsolatedAsyncioTestCase):
         report = report_fixture(rows)
         report["manual_activities"] = [
             manual_record(name="很長的人工地城名稱" * 4),
-            manual_record(section="manual_grandmaster", name="人工宗師活動"),
+            manual_record(
+                section="manual_grandmaster", name="宗師活動", source="kyber", stale=True
+            ),
         ]
         report["xur"] = xur_inventory(items)
         with (

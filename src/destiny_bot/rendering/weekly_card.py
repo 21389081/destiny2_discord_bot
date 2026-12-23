@@ -171,9 +171,13 @@ def build_weekly_markup(
         rows = [cast(ManualWeeklyActivity, row) for row in records if row["section"] == section]
         if not rows:
             continue
-        subtitle = (
-            "人力更新，目前更新時間為 " + _date(rows[0]["updated_at"], year=True) + "（台灣時間）"
-        )
+        stamp = _date(rows[0]["updated_at"], year=True)
+        if rows[0]["source"] == "kyber":
+            subtitle = f"資料來源：Kyber’s Corner｜更新時間：{stamp}（台灣時間）"
+        else:
+            subtitle = f"人力更新，目前更新時間為 {stamp}（台灣時間）"
+        if rows[0].get("stale"):
+            subtitle = "上期資料・本週待更新｜" + subtitle
         layout = "manual-grid single" if len(rows) == 1 else "manual-grid"
         sections.append(
             f'<section class="section {section}"><div class="section-heading"><h2>{escape(title)}</h2>'
