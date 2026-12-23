@@ -7,6 +7,7 @@ from .manifest import get_definition
 from .models import JsonObject, XurCost, XurInventory, XurItem
 
 XUR_VENDOR_HASH = 2190858386
+XUR_EQUIPMENT_HASH = 3751514131
 _CLASSES = {0: "泰坦", 1: "獵人", 2: "術士"}
 # Official display-category identifiers describe navigation, rewards or quests,
 # rather than this week's purchasable wares. Unknown categories stay visible.
@@ -46,7 +47,11 @@ def _public_data(value: object) -> JsonObject:
 
 
 def build_xur_inventory(
-    db: sqlite3.Connection, response: JsonObject | None, now: datetime
+    db: sqlite3.Connection,
+    response: JsonObject | None,
+    now: datetime,
+    *,
+    vendor_hash: int = XUR_VENDOR_HASH,
 ) -> XurInventory:
     result = XurInventory(
         status="error" if response is None else "not_provided", next_refresh_date=None, items=[]
@@ -54,8 +59,8 @@ def build_xur_inventory(
     if response is None:
         return result
     vendors = _public_data(response.get("vendors"))
-    vendor = _object(vendors.get(str(XUR_VENDOR_HASH)))
-    if vendor.get("vendorHash") != XUR_VENDOR_HASH:
+    vendor = _object(vendors.get(str(vendor_hash)))
+    if vendor.get("vendorHash") != vendor_hash:
         return result
     if vendor.get("enabled") is False:
         result["status"] = "inactive"
@@ -76,7 +81,7 @@ def build_xur_inventory(
             return result
         result["next_refresh_date"] = refresh
     sales_by_vendor = _public_data(response.get("sales"))
-    sales = _object(sales_by_vendor.get(str(XUR_VENDOR_HASH))).get("saleItems")
+    sales = _object(sales_by_vendor.get(str(vendor_hash))).get("saleItems")
     if not isinstance(sales, dict):
         return result
 
@@ -84,7 +89,7 @@ def build_xur_inventory(
         value = get_definition(db, table, hash_value)
         return {} if value.get("redacted") or value.get("blacklisted") else value
 
-    vendor_definition = definition("DestinyVendorDefinition", XUR_VENDOR_HASH)
+    vendor_definition = definition("DestinyVendorDefinition", vendor_hash)
     categories = {
         category["index"]: category
         for category in vendor_definition.get("displayCategories", [])
@@ -133,7 +138,7 @@ def build_xur_inventory(
         items.append(
             XurItem(
                 section="xur",
-                vendor_hash=XUR_VENDOR_HASH,
+                vendor_hash=vendor_hash,
                 vendor_item_index=index,
                 item_hash=item_hash,
                 name=_text(display.get("name")) or f"名稱未提供（Hash {item_hash}）",

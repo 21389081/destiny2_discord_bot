@@ -8,7 +8,7 @@ from datetime import datetime
 from test_weekly import ICON, NOW, populate, put
 
 from destiny_bot.models import XurInventory, XurItem
-from destiny_bot.xur import XUR_VENDOR_HASH, build_xur_inventory
+from destiny_bot.xur import XUR_EQUIPMENT_HASH, XUR_VENDOR_HASH, build_xur_inventory
 
 REFRESH = "2026-11-27T09:00:00Z"
 
@@ -110,6 +110,23 @@ class XurInventoryTests(unittest.TestCase):
         )
         put(self.db, "DestinyInventoryItemDefinition", 201, displayProperties={"name": "奇異硬幣"})
         put(self.db, "DestinyInventoryItemDefinition", 202, displayProperties={"name": "說明選單"})
+
+    def test_equipment_sales_are_isolated_from_main_shop(self):
+        data = public_sales()
+        key = str(XUR_EQUIPMENT_HASH)
+        vendor = {"vendorHash": XUR_EQUIPMENT_HASH, "enabled": True, "nextRefreshDate": REFRESH}
+        data["vendors"]["data"][key] = vendor
+        data["sales"]["data"][key] = {"saleItems": {"7": {"vendorItemIndex": 7, "itemHash": 999}}}
+        equipment = build_xur_inventory(self.db, data, NOW, vendor_hash=XUR_EQUIPMENT_HASH)
+        (item,) = equipment["items"]
+        self.assertEqual(item["vendor_hash"], XUR_EQUIPMENT_HASH)
+        self.assertEqual(item["item_hash"], 999)
+        vendor["enabled"] = False
+        self.assertEqual(
+            build_xur_inventory(self.db, data, NOW, vendor_hash=XUR_EQUIPMENT_HASH)["status"],
+            "inactive",
+        )
+        self.assertEqual(build_xur_inventory(self.db, data, NOW)["items"], [xur_item()])
 
     def test_only_live_sales_are_joined_and_menu_entries_are_excluded(self):
         report = build_xur_inventory(self.db, public_sales(), NOW)

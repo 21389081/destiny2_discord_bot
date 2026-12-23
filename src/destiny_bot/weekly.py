@@ -11,7 +11,7 @@ from .config import ROOT
 from .kyber import rotations
 from .manifest import get_definition, open_manifest
 from .models import JsonObject, WeeklyActivity, WeeklyReport
-from .xur import build_xur_inventory
+from .xur import XUR_EQUIPMENT_HASH, build_xur_inventory
 
 # These are official activity type/mode identifiers, not a rotation calendar.
 _RAID_TYPE = 2043403989
@@ -262,6 +262,9 @@ def read_weekly_report(
         current = now or datetime.now(UTC)
         report = build_weekly_report(db, milestones, current)
         report["xur"] = build_xur_inventory(db, vendors, current)
+        report["xur_equipment"] = build_xur_inventory(
+            db, vendors, current, vendor_hash=XUR_EQUIPMENT_HASH
+        )
         report["manual_activities"] = rotations(root, db, current)
         return report
 
