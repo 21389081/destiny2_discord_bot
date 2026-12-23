@@ -9,6 +9,7 @@ from typing import cast
 from ..errors import QueryError
 from ..manual_weekly import MANUAL_SECTIONS
 from ..models import ManualWeeklyActivity, WeeklyActivity, WeeklyReport, XurInventory, XurItem
+from ..xur import XUR_EQUIPMENT_HASH, XUR_VENDOR_HASH
 from .browser import render_card_pages
 from .templates import fill_template
 
@@ -123,8 +124,20 @@ def _manual_activity_markup(row: ManualWeeklyActivity, images: dict[str, str]) -
     )
 
 
-def _xur_markup(inventory: XurInventory, items: Sequence[XurItem], images: dict[str, str]) -> str:
-    status = inventory["status"]
+def _shops(report: WeeklyReport) -> list[tuple[int, str, XurInventory]]:
+    shops = []
+    if "xur" in report:
+        shops.append((XUR_VENDOR_HASH, "主商店", report["xur"]))
+    if "xur_equipment" in report:
+        shops.append((XUR_EQUIPMENT_HASH, "怪異裝備優惠", report["xur_equipment"]))
+    return shops
+
+
+def weekly_items(report: WeeklyReport) -> list[XurItem]:
+    return [item for _, _, shop in _shops(report) for item in shop["items"]]
+
+
+def _xur_markup(report: WeeklyReport, items: Sequence[XurItem], images: dict[str, str]) -> str:
     messages = {
         "error": "暫時無法讀取蘇爾公開商品，請稍後重試。",
         "not_provided": "本次公開資料未提供蘇爾商品。",
@@ -132,20 +145,31 @@ def _xur_markup(inventory: XurInventory, items: Sequence[XurItem], images: dict[
         "stale": "蘇爾商品資料已超過更新時間，請稍後重新查詢。",
         "invalid_date": "蘇爾商品更新時間異常，暫不顯示商品。",
     }
-    body = (
-        '<div class="sale-grid">'
-        + "".join(_xur_item_markup(item, images) for item in items)
-        + "</div>"
-        if items
-        else f'<p class="vendor-message">{messages.get(status, "本次公開資料未列出商品。")}</p>'
-    )
-    refresh = inventory["next_refresh_date"]
-    subtitle = (
-        f"商品更新 {_date(refresh, year=True)} · 台灣時間" if refresh else "商品更新時間未提供"
-    )
+    groups = []
+    shops = _shops(report)
+    for vendor_hash, title, shop in shops:
+        rows = [item for item in items if item["vendor_hash"] == vendor_hash]
+        if not rows:
+            continue
+        refresh = shop["next_refresh_date"]
+        subtitle = (
+            f"商品更新 {_date(refresh, year=True)} · 台灣時間" if refresh else "商品更新時間未提供"
+        )
+        groups.append(
+            f'<div class="shop-heading"><strong>{title}</strong><span>{subtitle}</span></div>'
+            '<div class="sale-grid">'
+            + "".join(_xur_item_markup(item, images) for item in rows)
+            + "</div>"
+        )
+    if not groups:
+        statuses = {shop["status"] for _, _, shop in shops}
+        message = "本次公開資料未提供可顯示的蘇爾商品。"
+        if len(statuses) == 1:
+            message = messages.get(statuses.pop(), "本次公開資料未列出商品。")
+        groups.append(f'<p class="vendor-message">{message}</p>')
     return (
         '<section class="section xur"><div class="section-heading"><h2>蘇爾當週商品</h2>'
-        f"<p>{escape(subtitle)}</p><span>{len(items):02d}</span></div>{body}</section>"
+        f"<span>{len(items):02d}</span></div>{''.join(groups)}</section>"
     )
 
 
@@ -185,10 +209,9 @@ def build_weekly_markup(
             + "".join(_manual_activity_markup(row, images) for row in rows)
             + "</div></section>"
         )
-    inventory = report.get("xur")
-    if inventory is not None and show_xur:
+    if show_xur and _shops(report):
         items = [cast(XurItem, row) for row in records if row["section"] == "xur"]
-        sections.append(_xur_markup(inventory, items, images))
+        sections.append(_xur_markup(report, items, images))
     if report["start_date"] is not None and report["end_date"] is not None:
         period = (
             f"{_date(report['start_date'], year=True)} — {_date(report['end_date'], year=True)}"
@@ -203,7 +226,7 @@ def build_weekly_markup(
             "activity_count": str(
                 sum(row["section"] in _SECTION_LABELS for row in report["activities"])
                 + len(report.get("manual_activities", []))
-                + len(inventory["items"] if inventory else [])
+                + len(weekly_items(report))
             ),
             "sections": "".join(sections)
             or '<div class="empty">本次 API 未提供可顯示的活動。</div>',
@@ -217,7 +240,7 @@ async def render_weekly_cards(report: WeeklyReport, output_dir: str | Path) -> l
         row for row in report["activities"] if row["section"] in _SECTION_LABELS
     ]
     records.extend(report.get("manual_activities", []))
-    records.extend(report.get("xur", {}).get("items", []))
+    records.extend(weekly_items(report))
     pages = split_weekly_records(records)
     page_number = 0
 

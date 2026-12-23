@@ -14,6 +14,7 @@ from test_xur import ICON, xur_inventory, xur_item
 
 from destiny_bot.errors import QueryError
 from destiny_bot.rendering import browser, weekly_card
+from destiny_bot.xur import XUR_EQUIPMENT_HASH
 
 
 class WeeklyMarkupTests(unittest.TestCase):
@@ -74,6 +75,27 @@ class WeeklyMarkupTests(unittest.TestCase):
         self.assertNotIn("活動調整項目", markup)
         self.assertNotIn("本週，前往何處", markup)
         self.assertNotIn("<footer", markup)
+
+    def test_shop_titles_and_dates_follow_only_the_items_on_this_page(self):
+        report = report_fixture([])
+        main = xur_item(name="主店防具")
+        gear = xur_item(name="裝備店武器", vendor_hash=XUR_EQUIPMENT_HASH)
+        report["xur"] = xur_inventory([main])
+        report["xur_equipment"] = xur_inventory([gear], next_refresh_date=None)
+        items = weekly_card.weekly_items(report)
+        self.assertEqual(items, [main, gear])
+        html = weekly_card.build_weekly_markup(report, items, {})
+        self.assertLess(html.index("主商店"), html.index(main["name"]))
+        self.assertLess(html.index(main["name"]), html.index("怪異裝備優惠"))
+        self.assertLess(html.index("怪異裝備優惠"), html.index(gear["name"]))
+        self.assertNotIn("更多怪異優惠", html)
+        for row, hidden, date in [
+            (main, "怪異裝備優惠", "2026.11.27 17:00"),
+            (gear, "主商店", "商品更新時間未提供"),
+        ]:
+            html = weekly_card.build_weekly_markup(report, [row], {})
+            self.assertNotIn(hidden, html)
+            self.assertIn(date, html)
 
     def test_raid_and_dungeon_objectives_have_separate_sections(self):
         rows = [
@@ -195,7 +217,10 @@ class WeeklyChromiumTests(unittest.IsolatedAsyncioTestCase):
                 section="manual_grandmaster", name="宗師活動", source="kyber", stale=True
             ),
         ]
-        report["xur"] = xur_inventory(items)
+        for item in items[8:]:
+            item["vendor_hash"] = XUR_EQUIPMENT_HASH
+        report["xur"] = xur_inventory(items[:8])
+        report["xur_equipment"] = xur_inventory(items[8:])
         with (
             TemporaryDirectory() as directory,
             patch.object(browser, "load_icons", new=AsyncMock(return_value={})),
@@ -209,6 +234,8 @@ class WeeklyChromiumTests(unittest.IsolatedAsyncioTestCase):
                     await page.route("**/*", lambda route: route.abort())
                     for path in paths:
                         markup = path.with_suffix(".html").read_text(encoding="utf-8")
+                        self.assertEqual("主商店" in markup, path == paths[0])
+                        self.assertIn("怪異裝備優惠", markup)
                         await page.set_content(markup)
                         self.assertEqual(
                             await page.locator("body").evaluate("el => el.scrollWidth"), 1440

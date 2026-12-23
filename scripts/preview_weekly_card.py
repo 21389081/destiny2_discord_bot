@@ -4,7 +4,7 @@ import asyncio
 
 from destiny_bot.config import ROOT, load_api_key
 from destiny_bot.errors import QueryError
-from destiny_bot.rendering.weekly_card import render_weekly_cards
+from destiny_bot.rendering.weekly_card import render_weekly_cards, weekly_items
 from destiny_bot.weekly import query_weekly
 
 
@@ -24,7 +24,7 @@ async def main() -> int:
         row["section"] not in {"other", "dungeon_rotation"} for row in report["activities"]
     )
     activities += len(report.get("manual_activities", []))
-    items = len(report.get("xur", {}).get("items", []))
+    items = len(weekly_items(report))
     print(f"已產生 {len(paths)} 張週報，包含 {activities} 項活動及 {items} 件蘇爾商品。")
     for path in paths:
         print(path)

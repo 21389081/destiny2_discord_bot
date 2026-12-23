@@ -133,6 +133,7 @@ class WeeklyReport(TypedDict):
     activities: list[WeeklyActivity]
     notices: list[str]
     xur: NotRequired[XurInventory]
+    xur_equipment: NotRequired[XurInventory]
     manual_activities: NotRequired[list[ManualWeeklyActivity]]
 
 

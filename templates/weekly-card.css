@@ -56,6 +56,11 @@ h4 { margin: 0 0 8px; font-size: 13px; color: #536660; font-weight: 700; letter-
 .manual-grid.single { grid-template-columns: 1fr; }
 .manual-grid .artwork { height: 240px; }
 .manual-grid .art-caption h3 { font-size: 28px; }
+.shop-heading { display: flex; align-items: center; gap: 16px; margin: 0 0 13px; }
+.shop-heading strong { font-size: 19px; letter-spacing: 1px; }
+.shop-heading span { font-size: 14px; color: var(--muted); }
+.shop-heading::after { content: ""; flex: 1; border-top: 1px solid var(--line); }
+.sale-grid + .shop-heading { margin-top: 26px; }
 .sale-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .sale-item { display: flex; gap: 16px; padding: 18px; background: #f5f3eb; border: 1px solid #c5ccbf; min-width: 0; }
 .sale-item.exotic { border-top: 3px solid var(--gold); padding-top: 16px; }
