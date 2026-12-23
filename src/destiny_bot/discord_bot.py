@@ -11,6 +11,7 @@ from typing import cast
 import discord
 from discord import app_commands
 
+from . import kyber
 from .bungie import parse_bungie_name
 from .catalysts import query_catalysts
 from .config import load_api_key, load_bot_config, load_weapon_cache_dir
@@ -49,6 +50,7 @@ class DestinyBot(discord.Client):
         self.tree.add_command(forging)
         self.tree.add_command(weapons)
         self.tree.add_command(weekly)
+        self.weekly_task: asyncio.Task[None] | None = None
 
     async def setup_hook(self) -> None:
         # Register globally before removing the previous guild-only versions.
@@ -78,11 +80,16 @@ class DestinyBot(discord.Client):
 
     async def close(self) -> None:
         try:
+            if self.weekly_task:
+                self.weekly_task.cancel()
+                await asyncio.gather(self.weekly_task, return_exceptions=True)
             await super().close()
         finally:
             await self.weapon_cache.close()
 
     async def on_ready(self) -> None:
+        if self.weekly_task is None or self.weekly_task.done():
+            self.weekly_task = asyncio.create_task(kyber.update_loop())
         logger.info(
             "已登入 Discord：%s；所有已加入的伺服器可使用 /鍛造、/催化、/武器、/週報", self.user
         )
@@ -117,6 +124,7 @@ async def deliver_images[Payload](
     label: str,
     *,
     validate: Callable[[], object] | None = None,
+    caption: Callable[[Payload], str | None] | None = None,
 ) -> None:
     """Keep each command's files alive until its public upload has finished."""
     if validate is not None:
@@ -143,7 +151,10 @@ async def deliver_images[Payload](
                     for path in paths
                 ]
                 await interaction.edit_original_response(
-                    content=None, embed=None, attachments=images, view=None
+                    content=caption(records) if caption else None,
+                    embed=None,
+                    attachments=images,
+                    view=None,
                 )
     except QueryError as exc:
         await interaction.edit_original_response(content=str(exc))
@@ -242,7 +253,18 @@ weapons.error(command_error)
 @app_commands.command(name="週報", description="查看本週輪換副本、活動目標與蘇爾商品")
 @app_commands.checks.cooldown(1, 15.0, key=lambda i: i.user.id)
 async def weekly(interaction: discord.Interaction) -> None:
-    await deliver_images(interaction, query_weekly, render_weekly_cards, "weekly", "週報")
+    await deliver_images(
+        interaction,
+        query_weekly,
+        render_weekly_cards,
+        "weekly",
+        "週報",
+        caption=lambda report: (
+            f"活動資料來源：Kyber’s Corner <{kyber.URL}>"
+            if any(row["source"] == "kyber" for row in report.get("manual_activities", []))
+            else None
+        ),
+    )
 
 
 weekly.error(command_error)

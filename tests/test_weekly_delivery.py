@@ -5,6 +5,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
+from test_manual_weekly import manual_record
 from test_weekly import report_fixture
 
 from destiny_bot import discord_bot
@@ -52,6 +53,19 @@ class WeeklyDeliveryTests(unittest.IsolatedAsyncioTestCase):
         event.response.defer.assert_awaited_once_with(thinking=True, ephemeral=False)
         self.assertTrue(all(stream.closed for stream in streams))
         self.assertFalse(created[0].parent.exists())
+
+    async def test_kyber_report_includes_source_link(self):
+        event = interaction()
+        report = report_fixture()
+        report["manual_activities"] = [manual_record(source="kyber")]
+        with (
+            patch.object(discord_bot, "load_api_key", return_value="test-key"),
+            patch.object(discord_bot, "query_weekly", new=AsyncMock(return_value=report)),
+            patch.object(discord_bot, "render_weekly_cards", new=AsyncMock(return_value=[])),
+        ):
+            await discord_bot.weekly.callback(event)
+        content = event.edit_original_response.await_args.kwargs["content"]
+        self.assertIn("https://kyberscorner.com/destiny2/weekly-reset/", content)
 
     async def test_failed_or_cancelled_upload_closes_files_before_cleanup(self):
         for failure in (RuntimeError("private detail"), asyncio.CancelledError()):

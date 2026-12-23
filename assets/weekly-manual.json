@@ -8,7 +8,7 @@
   "sections": [
     {
       "id": "manual_dungeons",
-      "updated_at": "2026-11-27T10:33:55+08:00",
+      "updated_at": "2026-12-24T02:16:10+08:00",
       "activities": [
         {
           "name": "太白星之主",
@@ -16,25 +16,20 @@
           "artwork_activity_hash": 1915770060
         },
         {
-          "name": "二元性",
-          "image_path": "/img/destiny_content/pgcr/dungeon_duality.jpg",
-          "artwork_activity_hash": 2823159265
-        },
-        {
-          "name": "平衡之境",
-          "image_path": "/img/destiny_content/pgcr/dungeon_equilibrium.jpg",
-          "artwork_activity_hash": 2727361621
+          "name": "預言",
+          "image_path": "/img/destiny_content/pgcr/dungeon_prophecy.jpg",
+          "artwork_activity_hash": 1077850348
         }
       ]
     },
     {
       "id": "manual_grandmaster",
-      "updated_at": "2026-11-27T10:33:55+08:00",
+      "updated_at": "2026-12-24T01:46:14+08:00",
       "activities": [
         {
-          "name": "虛名典獄長",
-          "image_path": "/img/destiny_content/pgcr/strike_aries.jpg",
-          "artwork_activity_hash": 2320403638
+          "name": "移民號墜落",
+          "image_path": "/img/destiny_content/pgcr/strike_exodus_crash.jpg",
+          "artwork_activity_hash": 2459768558
         }
       ]
     }

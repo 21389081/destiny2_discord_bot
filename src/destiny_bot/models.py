@@ -116,7 +116,8 @@ class WeeklyActivity(TypedDict):
 
 
 class ManualWeeklyActivity(TypedDict):
-    source: Literal["manual"]
+    source: Literal["manual", "kyber"]
+    stale: NotRequired[bool]
     section: str
     name: str
     updated_at: datetime

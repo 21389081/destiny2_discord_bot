@@ -8,8 +8,8 @@ from pathlib import Path
 
 from .bungie import query_public_weekly
 from .config import ROOT
+from .kyber import rotations
 from .manifest import get_definition, open_manifest
-from .manual_weekly import load_manual_weekly
 from .models import JsonObject, WeeklyActivity, WeeklyReport
 from .xur import build_xur_inventory
 
@@ -262,7 +262,7 @@ def read_weekly_report(
         current = now or datetime.now(UTC)
         report = build_weekly_report(db, milestones, current)
         report["xur"] = build_xur_inventory(db, vendors, current)
-        report["manual_activities"] = load_manual_weekly(root)
+        report["manual_activities"] = rotations(root, db, current)
         return report
 
 
